@@ -54,6 +54,7 @@ htmlcov/
 .nox/
 
 # Logs and databases
+logs/
 *.log
 *.sqlite3
 *.db
