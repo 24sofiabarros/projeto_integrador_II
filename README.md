@@ -102,7 +102,7 @@ projeto_integrador_II/
 1. Os modelos de ML foram treinados e avaliados em **dados sintéticos** (`data/divida_ativa_palmas.csv`), sem validação em produção real da SEFIN Palmas.
 2. Na auditoria de fairness (teste 2024, $n=359$), observou-se disparidade socioeconômica relevante por `faixa_renda` (35,49 p.p. em Paridade Demográfica e 21,41 p.p. em Igualdade de Oportunidade entre `Acima de 10 SM` e `Até 2 SM`) e amostra reduzida em setores periféricos como `Setor Taquari` ($n=20$).
 3. Critérios jurídicos municipais exatos para classificação automática do IPTU Social (idade mínima, teto exato de renda, base CadÚnico), bem como definição formal de controlador/DPO, base legal específica e prazos de retenção LGPD, permanecem marcados como `PENDENTE DE CONFIRMAÇÃO INSTITUCIONAL`; por segurança, registros sem confirmação cadastral explícita são bloqueados da cobrança preditiva (*fail-closed*).
-4. Controles de acesso RBAC/MFA (RF01) e trilha de auditoria imutável em banco (RF10) estão especificados nos requisitos e diagramas, porém ainda não integrados ao protótipo Streamlit.
+4. O painel Streamlit conta com protótipos simulados em sessão para autenticação RBAC/MFA (`RF01`), alertas fiscais (`RF03`/`RF04`), minuta de notificação (`RF07`), portal do cidadão (`RF08`) e trilha de auditoria (`RF10`); contudo, autenticação institucional real, integração com APIs de produção (`RF02`) e persistência imutável em banco permanecem pendentes para a fase produtiva.
 
 ---
 
@@ -413,3 +413,22 @@ python -m src.auditoria.fairness_explicabilidade
 # 2. Executar toda a suíte de testes automatizados (52 testes)
 python -m unittest discover -s tests -v
 ```
+
+---
+
+# 📊 Status dos Requisitos Iniciais: O que foi feito vs. O que falta fazer
+
+A tabela abaixo compara o planejamento inicial da **Sprint 1 (`RF01`–`RF10` e `RNF01`–`RNF05`)** com o estado atual entregue no protótipo e no painel [`app.py`](./app.py) (operando sobre **dados sintéticos/mockados** por hora):
+
+| Requisito | Estado Atual | O que já foi feito | O que ainda vai ser feito (Produção) |
+| :--- | :--- | :--- | :--- |
+| **RF01** — Autenticação e RBAC/MFA | **Protótipo Simulado** | Tela de login mockada no Streamlit com 3 perfis (`Gestor Fazendário`, `Auditor Fiscal`, `Cidadão`), MFA simulado e bloqueio após 3 falhas. | Integrar autenticação institucional real (Gov.br / AD / MFA) e controle efetivo de rotas e permissões. |
+| **RF02** — Ingestão de APIs Externas | **Backend pronto / Fora do painel** | Cliente REST com Bearer Token, paginação e anonimização LGPD em [`src/coleta/coleta_api.py`](./src/coleta/coleta_api.py) + ETL em [`src/etl/etl_sefin.py`](./src/etl/etl_sefin.py). Painel usa apenas dados sintéticos por hora. | Conectar endpoints reais da SEFIN, Receita Federal, Cartórios e Detran-TO em produção. |
+| **RF03 / RF04** — Cruzamento Fiscal e Alertas | **Protótipo Simulado** | Grafo BFS de grupos econômicos no backend e aba simulada no Streamlit para gestão de alertas (`Pendente`, `Em Apuração`, `Procedente`, `Descartado`) com justificativa. | Implementar cruzamento real entre declarações de ISS e NFS-e com motor de regras persistido em banco. |
+| **RF05** — Painel Gerencial e Mapas | **Atendido (MVP)** | Dashboard Streamlit com 5 KPIs, filtros dinâmicos, Ranking com Heap Máximo e Mapa de Calor/Concentração de Palmas-TO. | Conectar o dashboard ao banco PostgreSQL real da SEFIN em vez de CSV sintético. |
+| **RF06** — Consulta Cadastral Unificada | **Parcial (MVP)** | Busca no ranking por nome/ID/CDA/documento mascarado e Raio-X detalhado com explicabilidade local do modelo. | Consolidar múltiplos imóveis, histórico completo de pagamentos/parcelamentos e consulta externa online. |
+| **RF07** — Notificações Fiscais (PDF) | **Protótipo Simulado** | Geração de minuta administrativa em texto no painel com chave simulada e respeito à trava *fail-closed* do IPTU Social. | Gerar PDF oficial com brasão da Prefeitura, QR Code de validação e registro real de ciência/envio. |
+| **RF08** — Portal do Cidadão (DAM/PIX) | **Protótipo Simulado** | Consulta simulada de débito no painel, geração ilustrativa de Guia DAM + PIX Copia e Cola e abertura de protocolo em sessão. | Integrar emissão real de guia DAM/PIX bancária e fluxo real de análise pelo auditor. |
+| **RF09** — Simulação de Cenários (REFIS) | **Atendido (MVP)** | Simulador interativo de arrecadação (Conservador, Realista, Otimista), curva de sensibilidade e exportação CSV dos cenários. | Adicionar exportação em PDF e comparativo com séries históricas reais de LDO/LOA. |
+| **RF10** — Trilha de Auditoria LGPD | **Protótipo Simulado** | Registro em sessão (`audit_logs`) no Streamlit com usuário, perfil, timestamp ISO-8601 e IP simulado. | Persistir logs em tabela imutável (*append-only*) no PostgreSQL com auditoria restrita a correições. |
+| **RNF01–RNF05** — Python/MVC, Portabilidade, LGPD, IPTU Social e Explicabilidade | **Atendidos (com ressalvas)** | Código em Python, `requirements.txt`, mascaramento LGPD, proteção formal do IPTU Social (`tests/test_iptu_social.py`), Model Card, RIA e auditoria de fairness. | Organizar front/controllers no padrão MVC estrito, confirmar regras jurídicas municipais do IPTU Social/LGPD e habilitar TLS/HTTPS em servidor produtivo. |
