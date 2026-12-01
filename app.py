@@ -12,6 +12,8 @@ import os
 import glob
 import json
 import io
+import hashlib
+from datetime import datetime, timezone
 import numpy as np
 import pandas as pd
 import joblib
@@ -157,9 +159,155 @@ CUSTOM_CSS = """
         color: #334155;
         margin-top: 15px;
     }
+    .proto-badge {
+        display: inline-block;
+        background-color: #fef3c7;
+        color: #92400e;
+        border: 1px solid #f59e0b;
+        padding: 2px 10px;
+        border-radius: 12px;
+        font-size: 0.75rem;
+        font-weight: 600;
+    }
 </style>
 """
 st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
+
+
+# ======================================================================================
+# 1.1. AUTENTICAÇÃO SIMULADA (RF01) E TRILHA DE AUDITORIA EM SESSÃO (RF10)
+# ======================================================================================
+
+MOCK_USERS = {
+    "gestor.sefin@palmas.to.gov.br": {
+        "senha": "sefin2026",
+        "nome": "Gestor Fazendário (Demo)",
+        "perfil": "Gestor Fazendário",
+        "matricula": "PMW-GEST-001",
+    },
+    "auditor.sefin@palmas.to.gov.br": {
+        "senha": "sefin2026",
+        "nome": "Auditor Fiscal (Demo)",
+        "perfil": "Auditor Fiscal",
+        "matricula": "PMW-AUD-042",
+    },
+    "cidadao@palmas.to.gov.br": {
+        "senha": "palmas2026",
+        "nome": "Contribuinte Palmas (Demo)",
+        "perfil": "Cidadão / Contribuinte",
+        "matricula": "PORTAL-CIDADAO",
+    },
+}
+
+
+def registrar_evento_auditoria(acao: str, detalhe: str) -> None:
+    """Registra eventos simulados de auditoria LGPD na sessão atual (RF10)."""
+    if "audit_logs" not in st.session_state:
+        st.session_state["audit_logs"] = []
+    usuario_atual = st.session_state.get("auth_user") or {}
+    st.session_state["audit_logs"].insert(
+        0,
+        {
+            "timestamp_iso": datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds"),
+            "usuario": usuario_atual.get("email", "anonimo"),
+            "perfil": usuario_atual.get("perfil", "Não autenticado"),
+            "ip_simulado": "127.0.0.1",
+            "acao": acao,
+            "detalhe": detalhe,
+        },
+    )
+
+
+def _autenticar_usuario(email: str) -> None:
+    dados = MOCK_USERS[email]
+    st.session_state["auth_user"] = {
+        "email": email,
+        "nome": dados["nome"],
+        "perfil": dados["perfil"],
+        "matricula": dados["matricula"],
+    }
+    st.session_state["login_tentativas"] = 0
+    registrar_evento_auditoria("LOGIN_SIMULADO", f"Acesso autenticado via RBAC/MFA mock ({dados['perfil']}).")
+
+
+def render_login_gate() -> None:
+    """Exibe tela de login mockada para demonstração do RF01 (RBAC + MFA simulado)."""
+    if "auth_user" not in st.session_state:
+        st.session_state["auth_user"] = None
+    if "login_tentativas" not in st.session_state:
+        st.session_state["login_tentativas"] = 0
+
+    if st.session_state["auth_user"] is not None:
+        return
+
+    st.markdown(
+        """
+        <div class="sefin-header">
+            <h1>Secretaria Municipal de Finanças de Palmas — SEFIN</h1>
+            <p>SITRIB • Acesso Institucional Simulado (Protótipo RF01 — RBAC & MFA)</p>
+            <span class="badge-sprint">Ambiente de Apresentação • Credenciais Mockadas</span>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    col_esq, col_centro, col_dir = st.columns([1, 1.5, 1])
+    with col_centro:
+        st.warning(
+            "🚧 **Tela de Login Simulada (RF01 — Em Desenvolvimento para Produção):** "
+            "Autenticação com dados mockados apenas para simular reconhecimento de perfil (RBAC) e MFA na apresentação."
+        )
+
+        bloqueado = st.session_state["login_tentativas"] >= 3
+        if bloqueado:
+            st.error("🔒 Acesso temporariamente bloqueado após 3 tentativas inválidas consecutivas (simulação RF01).")
+            if st.button("🔄 Desbloquear Ambiente Demo", use_container_width=True):
+                st.session_state["login_tentativas"] = 0
+                st.rerun()
+
+        with st.form("form_login_mock"):
+            email_input = st.text_input("E-mail institucional / Gov.br:", value="gestor.sefin@palmas.to.gov.br")
+            senha_input = st.text_input("Senha:", type="password", value="sefin2026")
+            mfa_input = st.text_input("Token MFA (simulado: 123456):", value="123456")
+            entrar = st.form_submit_button("🔐 Entrar no SITRIB", use_container_width=True, disabled=bloqueado)
+
+        if entrar:
+            email_norm = email_input.strip().lower()
+            user_rec = MOCK_USERS.get(email_norm)
+            if user_rec and senha_input == user_rec["senha"] and mfa_input.strip() == "123456":
+                _autenticar_usuario(email_norm)
+                st.rerun()
+            else:
+                st.session_state["login_tentativas"] += 1
+                registrar_evento_auditoria("LOGIN_FALHA", f"Tentativa inválida para '{email_norm}'.")
+                restantes = max(0, 3 - st.session_state["login_tentativas"])
+                st.error(f"Credenciais ou token MFA inválidos. Tentativas restantes: {restantes}.")
+
+        st.markdown("##### ⚡ Acesso Rápido para Apresentação (Dados Mockados)")
+        c_q1, c_q2, c_q3 = st.columns(3)
+        if c_q1.button("🏛️ Gestor Fazendário", use_container_width=True):
+            _autenticar_usuario("gestor.sefin@palmas.to.gov.br")
+            st.rerun()
+        if c_q2.button("🕵️ Auditor Fiscal", use_container_width=True):
+            _autenticar_usuario("auditor.sefin@palmas.to.gov.br")
+            st.rerun()
+        if c_q3.button("👤 Cidadão", use_container_width=True):
+            _autenticar_usuario("cidadao@palmas.to.gov.br")
+            st.rerun()
+
+        with st.expander("🔑 Credenciais Mockadas Disponíveis"):
+            st.markdown(
+                """
+                - **Gestor Fazendário:** `gestor.sefin@palmas.to.gov.br` | senha: `sefin2026` | MFA: `123456`
+                - **Auditor Fiscal:** `auditor.sefin@palmas.to.gov.br` | senha: `sefin2026` | MFA: `123456`
+                - **Cidadão:** `cidadao@palmas.to.gov.br` | senha: `palmas2026` | MFA: `123456`
+                """
+            )
+
+    st.stop()
+
+
+render_login_gate()
 
 
 # ======================================================================================
@@ -286,6 +434,16 @@ st.sidebar.image(
 )
 st.sidebar.markdown("## **SEFIN Palmas**")
 st.sidebar.caption("Inteligência Tributária • Dívida Ativa | Sprint 5 (UFT BIINAR)")
+
+auth_info = st.session_state.get("auth_user") or {}
+st.sidebar.info(
+    f"👤 **{auth_info.get('nome', 'Usuário Demo')}**  \n"
+    f"Perfil: `{auth_info.get('perfil', 'Gestor Fazendário')}` *(RBAC Simulado)*"
+)
+if st.sidebar.button("🚪 Sair / Trocar Perfil", use_container_width=True):
+    registrar_evento_auditoria("LOGOUT_SIMULADO", "Sessão encerrada pelo usuário.")
+    st.session_state["auth_user"] = None
+    st.rerun()
 
 st.sidebar.markdown("---")
 st.sidebar.subheader("🤖 Modelos Preditivos (/models)")
@@ -569,11 +727,12 @@ st.markdown("<br>", unsafe_allow_html=True)
 # ESTRUTURAÇÃO POR ABAS FUNCIONAIS (MÓDULOS 1, 2, 3 E GOVERNANÇA)
 # ======================================================================================
 
-tab_ranking, tab_mapa, tab_simulador, tab_governanca = st.tabs([
+tab_ranking, tab_mapa, tab_simulador, tab_governanca, tab_prototipos = st.tabs([
     "📋 Módulo 1: Ranking de Devedores",
     "🗺️ Módulo 2: Mapa de Calor de Inadimplência",
     "💰 Módulo 3: Projeção de Arrecadação",
-    "🛡️ Governança, Fairness & Auditoria (Sprint 5)"
+    "🛡️ Governança, Fairness & Auditoria (Sprint 5)",
+    "🚧 Protótipos Complementares (RF03–RF10)"
 ])
 
 
@@ -1242,6 +1401,40 @@ with tab_simulador:
         fig_sens.update_layout(margin=dict(l=20, r=20, t=40, b=20), height=340)
         st.plotly_chart(fig_sens, use_container_width=True)
 
+    st.markdown("---")
+    df_sim_export = pd.DataFrame(
+        [
+            {
+                "cenario": "Conservador (-20%)",
+                "arrecadacao_projetada_rs": round(float(total_recup_conservador), 2),
+                "desconto_juros_multas_pct": round(desconto_juros_multas * 100, 1),
+                "adesao_refis_pct": round(adesao_refis_faixa_alta * 100, 1),
+                "renuncia_fiscal_estimada_rs": round(float(renuncia_fiscal), 2),
+            },
+            {
+                "cenario": "Realista (Alvo)",
+                "arrecadacao_projetada_rs": round(float(total_recup_realista), 2),
+                "desconto_juros_multas_pct": round(desconto_juros_multas * 100, 1),
+                "adesao_refis_pct": round(adesao_refis_faixa_alta * 100, 1),
+                "renuncia_fiscal_estimada_rs": round(float(renuncia_fiscal), 2),
+            },
+            {
+                "cenario": "Otimista (+25%)",
+                "arrecadacao_projetada_rs": round(float(total_recup_otimista), 2),
+                "desconto_juros_multas_pct": round(desconto_juros_multas * 100, 1),
+                "adesao_refis_pct": round(adesao_refis_faixa_alta * 100, 1),
+                "renuncia_fiscal_estimada_rs": round(float(renuncia_fiscal), 2),
+            },
+        ]
+    )
+    st.download_button(
+        label="📥 Exportar Resumo da Simulação REFIS (CSV — RF09)",
+        data=df_sim_export.to_csv(index=False, sep=";").encode("utf-8-sig"),
+        file_name="sefin_palmas_simulacao_refis.csv",
+        mime="text/csv",
+        on_click=lambda: registrar_evento_auditoria("EXPORTACAO_SIMULACAO", "Exportação CSV dos cenários REFIS."),
+    )
+
 
 # ======================================================================================
 # MÓDULO 4: GOVERNANÇA, FAIRNESS, EXPLICAÇÃO & AUDITORIA (SPRINTS 4 E 5)
@@ -1399,6 +1592,138 @@ with tab_governanca:
         Universidade Federal do Tocantins (UFT) • Bacharelado Interdisciplinar em Inteligência Artificial (BIINAR)
         """
     )
+
+
+# ======================================================================================
+# MÓDULO 5: PROTÓTIPOS COMPLEMENTARES (RF03–RF10 EM DESENVOLVIMENTO)
+# ======================================================================================
+
+with tab_prototipos:
+    st.subheader("🚧 Módulos Complementares (Protótipo com Dados Sintéticos / Mockados)")
+    st.info(
+        "📌 **Escopo de Apresentação:** Por hora, o painel opera exclusivamente com **dados sintetizados / mockados** "
+        "(sem ingestão ativa de APIs externas). Os módulos abaixo simulam os requisitos funcionais "
+        "(`RF03`, `RF04`, `RF07`, `RF08` e `RF10`) para demonstrar o fluxo completo do SITRIB — a versão definitiva para produção encontra-se **Em Desenvolvimento**."
+    )
+
+    sub_rf03, sub_rf07, sub_rf08, sub_rf10 = st.tabs([
+        "🔍 Cruzamento & Alertas (RF03/RF04)",
+        "📄 Notificação Fiscal (RF07)",
+        "👤 Portal do Cidadão (RF08)",
+        "🧾 Trilha de Auditoria (RF10)",
+    ])
+
+    with sub_rf03:
+        st.markdown("#### 🔍 Cruzamento Fiscal & Gestão de Alertas de Inconsistência <span class='proto-badge'>Dados Simulados / Em Desenvolvimento</span>", unsafe_allow_html=True)
+        st.caption("Simulação de confronto entre faturamento declarado de ISS, emissão de NFS-e e sinais patrimoniais (RF03 e RF04).")
+
+        if "alertas_mock" not in st.session_state:
+            st.session_state["alertas_mock"] = [
+                {"id_alerta": "ALT-2026-001", "documento": "12.345.678/****-**", "tipologia": "Divergência ISS x NFS-e (+18,4%)", "valor_estimado": 15400.00, "criticidade": "Alta", "status": "Pendente", "justificativa": ""},
+                {"id_alerta": "ALT-2026-002", "documento": "***.***.482-**", "tipologia": "Subavaliação de ITBI em transmissão", "valor_estimado": 8900.00, "criticidade": "Média", "status": "Em Apuração", "justificativa": "Aguardando laudo comparativo de quadra."},
+                {"id_alerta": "ALT-2026-003", "documento": "98.765.432/****-**", "tipologia": "Divergência cadastral de área edificada", "valor_estimado": 3100.00, "criticidade": "Baixa", "status": "Pendente", "justificativa": ""},
+            ]
+
+        df_alertas = pd.DataFrame(st.session_state["alertas_mock"])
+        st.dataframe(df_alertas, use_container_width=True, hide_index=True)
+
+        c_a1, c_a2, c_a3 = st.columns([1.2, 1.2, 2.0])
+        alerta_sel = c_a1.selectbox("Selecionar Alerta:", [a["id_alerta"] for a in st.session_state["alertas_mock"]])
+        novo_status = c_a2.selectbox("Novo Status:", ["Pendente", "Em Apuração", "Procedente", "Descartado"])
+        justificativa = c_a3.text_input("Justificativa (obrigatória para Procedente/Descartado):")
+
+        if st.button("💾 Atualizar Status do Alerta", key="btn_update_alerta"):
+            if novo_status in {"Procedente", "Descartado"} and not justificativa.strip():
+                st.error("Informe uma justificativa textual para encerrar o alerta como Procedente ou Descartado.")
+            else:
+                for item in st.session_state["alertas_mock"]:
+                    if item["id_alerta"] == alerta_sel:
+                        item["status"] = novo_status
+                        if justificativa.strip():
+                            item["justificativa"] = justificativa.strip()
+                registrar_evento_auditoria("ATUALIZACAO_ALERTA", f"{alerta_sel} alterado para '{novo_status}'.")
+                st.success(f"Alerta {alerta_sel} atualizado para '{novo_status}' (em sessão).")
+                st.rerun()
+
+    with sub_rf07:
+        st.markdown("#### 📄 Emissão de Minuta de Notificação Fiscal <span class='proto-badge'>Protótipo Simulado / PDF em Desenvolvimento</span>", unsafe_allow_html=True)
+        st.caption("Gera prévia simulada de intimação administrativa respeitando rigorosamente a trava de proteção do IPTU Social.")
+
+        if len(df_filtered) > 0:
+            opcoes_notif = df_filtered["id_devedor"].head(50).tolist()
+            id_notif = st.selectbox("Selecione o registro da base atual:", opcoes_notif, key="sel_notif_rf07")
+            reg_n = df_filtered[df_filtered["id_devedor"] == id_notif].iloc[0]
+            elegivel_n = bool(reg_n.get("elegivel_acao_preditiva", False))
+            status_soc_n = str(reg_n.get("status_protecao_social", "PENDENTE_VERIFICACAO"))
+
+            if not elegivel_n:
+                st.warning(
+                    f"🛡️ **Emissão Bloqueada pela Salvaguarda Social (Fail-Closed):** "
+                    f"O registro `{id_notif}` está com status `{status_soc_n}` e não pode receber notificação preditiva de cobrança."
+                )
+            else:
+                chave_auth = hashlib.sha256(f"{id_notif}-{reg_n.get('numero_cda', '')}".encode()).hexdigest()[:16].upper()
+                minuta_txt = (
+                    "PREFEITURA MUNICIPAL DE PALMAS - TO\n"
+                    "SECRETARIA MUNICIPAL DE FINANCAS (SEFIN) - PROTOTIPO RF07\n"
+                    "==========================================================\n"
+                    f"Processo Fiscal Simulado: PROC-{id_notif}\n"
+                    f"Contribuinte (Anonimizado): {reg_n.get('contribuinte', 'N/A')}\n"
+                    f"Documento: {reg_n.get('documento_mascarado', 'N/A')}\n"
+                    f"CDA: {reg_n.get('numero_cda', 'N/A')} | Tributo: {reg_n.get('tributo', 'N/A')}\n"
+                    f"Valor Consolidado: R$ {reg_n.get('valor_total_divida', 0):,.2f}\n"
+                    f"Canal Sugerido: {reg_n.get('canal_recomendado', 'Administrativo')}\n"
+                    f"Chave de Autenticacao (Simulada): {chave_auth}\n"
+                    "AVISO: Minuta simulada para apresentacao academica. Emissao em PDF oficial com QR Code em desenvolvimento.\n"
+                )
+                st.code(minuta_txt, language="text")
+                st.download_button(
+                    "📥 Baixar Minuta Simulada (.txt)",
+                    data=minuta_txt.encode("utf-8"),
+                    file_name=f"minuta_simulada_{id_notif}.txt",
+                    mime="text/plain",
+                    on_click=lambda: registrar_evento_auditoria("MINUTA_NOTIFICACAO", f"Minuta simulada gerada para {id_notif}."),
+                )
+        else:
+            st.info("Ajuste os filtros laterais para selecionar um registro.")
+
+    with sub_rf08:
+        st.markdown("#### 👤 Portal de Autoconsulta e Regularização do Cidadão <span class='proto-badge'>Protótipo Simulado / Em Desenvolvimento</span>", unsafe_allow_html=True)
+        st.caption("Simulação do autoatendimento para consulta de tributos, geração de guia DAM/PIX ilustrativa e pedido de revisão cadastral.")
+
+        if len(df_raw) > 0:
+            id_cid = st.selectbox("Simular contribuinte logado no portal:", df_raw["id_devedor"].head(30).tolist(), key="sel_cid_rf08")
+            reg_c = df_raw[df_raw["id_devedor"] == id_cid].iloc[0]
+
+            cc1, cc2 = st.columns(2)
+            with cc1:
+                st.markdown(f"**Contribuinte:** {reg_c.get('contribuinte', 'N/A')} (`{reg_c.get('documento_mascarado', 'N/A')}`)")
+                st.markdown(f"**CDA:** `{reg_c.get('numero_cda', 'N/A')}` • **Tributo:** {reg_c.get('tributo', 'N/A')}")
+                st.markdown(f"**Valor Atualizado:** R$ {reg_c.get('valor_total_divida', 0):,.2f}")
+                if st.button("💳 Gerar Guia DAM + PIX Copia e Cola (Simulado)", key="btn_dam_mock"):
+                    pix_sim = f"00020126580014BR.GOV.BCB.PIX0136SEFIN-PALMAS-DEMO-{id_cid}5204000053039865406{reg_c.get('valor_total_divida', 0):.2f}5802BR5912SEFIN PALMAS6006PALMAS6304DEMO"
+                    registrar_evento_auditoria("EMISSAO_DAM_SIMULADO", f"Guia DAM/PIX simulada gerada para {id_cid}.")
+                    st.success("Guia DAM gerada (ilustrativa — sem validade bancária):")
+                    st.code(pix_sim, language="text")
+
+            with cc2:
+                with st.form("form_contestacao_mock"):
+                    motivo = st.selectbox("Solicitar Revisão / Contestação:", ["Solicitar Isenção IPTU Social", "Divergência de Área / Cadastro", "Comprovante de Pagamento Anterior"])
+                    obs_cid = st.text_area("Observações do munícipe:", placeholder="Descreva sua solicitação...")
+                    enviar_prot = st.form_submit_button("📨 Abrir Protocolo de Revisão (Simulado)")
+                if enviar_prot:
+                    proto_num = f"PROT-PMW-{datetime.now().strftime('%H%M%S')}"
+                    registrar_evento_auditoria("ABERTURA_PROTOCOLO_CIDADAO", f"{proto_num} ({motivo}) para {id_cid}.")
+                    st.success(f"Protocolo **{proto_num}** registrado em sessão! *(Fluxo definitivo em desenvolvimento.)*")
+
+    with sub_rf10:
+        st.markdown("#### 🧾 Trilha de Auditoria e Logs LGPD <span class='proto-badge'>Sessão Atual / Banco Imutável em Desenvolvimento</span>", unsafe_allow_html=True)
+        st.caption("Registra as ações executadas nesta sessão com usuário, perfil, timestamp ISO-8601 e IP simulado.")
+        logs = st.session_state.get("audit_logs", [])
+        if logs:
+            st.dataframe(pd.DataFrame(logs), use_container_width=True, hide_index=True)
+        else:
+            st.info("Nenhum evento registrado ainda nesta sessão.")
 
 
 # ======================================================================================
