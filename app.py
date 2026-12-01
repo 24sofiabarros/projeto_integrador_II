@@ -647,7 +647,7 @@ with tab_ranking:
             ]
         )
 
-    # Filtragem interna do Ranking
+    # Filtragem interna do Ranking (mantém visão de auditoria configurável sem expor protegidos na exportação)
     df_rank = df_filtered.copy()
     if faixas_selecionadas:
         df_rank = df_rank[df_rank["faixa_recuperabilidade"].isin(faixas_selecionadas)]
@@ -1384,7 +1384,7 @@ with tab_governanca:
     st.markdown(
         """
         - **Anonimização & Minimização:** Nenhum dado pessoal não anonimizado de munícipes é armazenado ou trafegado na camada web.
-        - **Camada Sintética Homologada:** A base individual utilizada para testes e homologação (`data/divida_ativa_palmas.csv`) possui natureza estritamente sintética.
+        - **Camada Sintética Homologada:** A base individual utilizada para testes e homologação (`data/divida_ativa_palmas.csv`) possui natureza estritamente sintética e calibrada com as estatísticas agregadas de Palmas-TO.
         - **Exclusão Formal (IPTU Social):** Idosos, aposentados, pensionistas e pessoas com deficiência de baixa renda confirmados — bem como registros com elegibilidade indeterminada (fail-closed) — são bloqueados no motor de scoring (`src/scoring/protecao_social.py`), na fila `FilaCobrancaHeap`, no pipeline (`src/pipeline/carregamento_inferencia.py`) e nas exportações CSV.
         - **Documentos de Governança:** Consulte [`docs/MODEL_CARD.md`](docs/MODEL_CARD.md) e [`docs/RIA.md`](docs/RIA.md).
         """

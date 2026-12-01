@@ -128,19 +128,19 @@ Esta seção contém a documentação integral referente à entrega da Sprint 1,
 
 ### A) Product Owner (PO)
 1. **Quem é o Product Owner da equipe?**
-   [Nome do Integrante PO]
+   Hyago Queiroz (2026111524)
 2. **Quais são as principais atribuições e responsabilidades do PO perante o Projeto Integrador?**
-   [Preencher fundamentação]
+   Definir e priorizar o backlog do produto junto à SEFIN Palmas-TO, validar regras de negócio tributário (incluindo proteção do IPTU Social) e assegurar que cada sprint entregue valor verificável.
 3. **Como o PO validará se as funcionalidades entregues cumprem o propósito do projeto?**
-   [Preencher validação]
+   Por meio da verificação dos critérios de aceite dos requisitos (RF01 a RF10), validação das entregas nos Pull Requests, testes automatizados e aderência às regras éticas e da LGPD.
 
 ### B) Scrum Master (SM)
 1. **Quem é o Scrum Master da equipe?**
-   [Nome do Integrante SM]
+   Vitória Alves (2026110968)
 2. **Quais são as responsabilidades do Scrum Master na condução do time?**
-   [Preencher responsabilidades]
+   Facilitar as cerimônias ágeis (Planning, Daily, Review e Retrospectiva), remover impedimentos técnicos e documentais, garantir a rastreabilidade no Git (PRs e diário de bordo) e fiscalizar prazos e critérios da rubrica.
 3. **Qual será o canal de comunicação oficial da equipe e a frequência dos alinhamentos semanais?**
-   [Preencher comunicação]
+   Canal oficial de mensagens da equipe e rastreabilidade contínua via GitHub (Issues e Pull Requests), com alinhamentos semanais de sprint e check-ins rápidos de status.
 
 ---
 
@@ -168,22 +168,24 @@ O diagrama abaixo apresenta os principais casos de uso decorrentes dos requisito
 ---
 
 ## 2.4. Requisitos Não Funcionais (RNF)
-*(A ser preenchido pela Vitória)*
+*(Preenchido por Vitória Alves — Scrum Master)*
 
 | ID | Categoria | Descrição da Restrição | Métrica / Forma de Teste |
 | :--- | :--- | :--- | :--- |
 | **RNF01** | Tecnologia / Backend | O sistema deve ser desenvolvido utilizando a linguagem Python e estruturado no padrão MVC. | Compatível com Python 3.12+. |
 | **RNF02** | Portabilidade | As dependências devem estar isoladas no manifesto de pacotes. | Instalação com comando padrão via `requirements.txt`. |
-| **RNF03** | [Categoria] | [Descrição] | [Métrica] |
+| **RNF03** | Segurança e LGPD | Todo dado pessoal (CPF/CNPJ) deve ser anonimizado antes do armazenamento e tráfego, com segredos isolados em `.env`. | Cobertura 100% nos testes unitários de anonimização (`tests/test_coleta.py`) e transporte HTTPS (TLS 1.3). |
+| **RNF04** | Ética e Proteção Social | Grupos protegidos pelo IPTU Social (idosos, aposentados, pensionistas e PcD de baixa renda) devem ser formalmente excluídos das ações preditivas de cobrança. | Cobertura 100% na suíte `tests/test_iptu_social.py` e bloqueio padrão no ranking/exportação do MVP. |
+| **RNF05** | Auditabilidade e Explicabilidade | Toda priorização preditiva deve ser explicável (Art. 20 da LGPD) e auditada por subgrupos de renda e região. | Publicação do Model Card (`docs/MODEL_CARD.md`), RIA (`docs/RIA.md`) e execução de `src/auditoria/fairness_explicabilidade.py`. |
 
 ---
 
 ## 2.5. Matriz de Priorização MoSCOW
 
-*   **Must Have:** [Preencher]
-*   **Should Have:** [Preencher]
-*   **Could Have:** [Preencher]
-*   **Won't Have:** [Preencher]
+*   **Must Have:** Banco de dados 3FN, ingestão segura com anonimização LGPD, modelos preditivos com split temporal anti-leakage, scoring de recuperabilidade, exclusão formal do IPTU Social, Model Card e Relatório de Impacto Algorítmico (RIA).
+*   **Should Have:** Painel interativo MVP em Streamlit com mapa geoespacial, simulador de arrecadação REFIS, fila de prioridade Max-Heap $O(\log n)$ e explicabilidade local por fatores.
+*   **Could Have:** Exportação automatizada de relatórios PDF/CSV assinados, auditoria contínua de *fairness* semestral e integração com painel de contestação direta (RF08).
+*   **Won't Have:** Decisões automatizadas de protesto ou execução fiscal sem revisão humana, uso de dados pessoais sensíveis sem anonimização ou cobrança sobre beneficiários do IPTU Social.
 
 ---
 
@@ -370,11 +372,19 @@ python src/main.py --dashboard
 
 Esta seção consolida os entregáveis oficiais da **Sprint 5 (12/11/2026 a 25/11/2026 — encerramento e regularização concluídos em 30/11/2026)** no âmbito do Módulo 7 — Ética em Dados, Impactos Sociais e LGPD:
 
-* **E1 — Model Card Completo ([`docs/MODEL_CARD.md`](./docs/MODEL_CARD.md)):** Documentação no padrão Mitchell et al. (2019) cobrindo os 17 tópicos obrigatórios, transparência quanto ao uso de dados sintéticos, métricas reais de `models/model_metrics.json`, sub-representações, vieses e canal de contestação.
-* **E2 — Relatório de Impacto Algorítmico ([`docs/RIA.md`](./docs/RIA.md)):**
-  * *Seção 1 (LGPD):* Mapeamento completo de dados pessoais e sensíveis (incluindo correção de mascaramento de `cpf_cnpj` em `src/etl/etl_sefin.py` e nas bases ETL), com pendências institucionais explicitamente sinalizadas.
-  * *Seção 2 (Fairness):* Execução reproduzível via [`src/auditoria/fairness_explicabilidade.py`](./src/auditoria/fairness_explicabilidade.py) para Paridade Demográfica e Igualdade de Oportunidade por faixa de renda, região administrativa e setor urbano.
-  * *Seção 3 (Direito à Explicação — Art. 20 LGPD):* Importância Global (MDI e Permutation Importance) + decomposição local exata nos caminhos das árvores do Random Forest, com exemplos reais anonimizados e limitações jurídicas.
-  * *Seção 4 (Impactos Sociais):* Análise de riscos, explicitação do caráter auxiliar do score, supervisão humana e periodicidade trimestral de auditoria.
-* **E3 — Proteção Formal do IPTU Social ([`src/scoring/protecao_social.py`](./src/scoring/protecao_social.py)):** Exclusão obrigatória de idosos, aposentados, pensionistas e pessoas com deficiência de baixa renda (além de bloqueio *fail-closed* para elegibilidade indeterminada) em toda a cadeia preditiva (scoring, `FilaCobrancaHeap`, `PipelineInferencia`, exportação CSV e Streamlit), comprovada por 10 testes automatizados em [`tests/test_iptu_social.py`](./tests/test_iptu_social.py).
-* **E4 — Portfólio Revisado e Auditoria de Qualidade:** Integração das entregas no `README.md`, no painel `app.py` e na suíte completa de testes em `tests/`.
+| Entregável | Descrição e Escopo | Artefato no Repositório |
+| :--- | :--- | :--- |
+| **E1 — Model Card** | Documentação completa no padrão Mitchell et al. (2019), cobrindo 17 tópicos, uso pretendido/proibido, base sintética, métricas por subgrupo, vieses e canal de contestação. | [`docs/MODEL_CARD.md`](./docs/MODEL_CARD.md) |
+| **E2 — Relatório de Impacto Algorítmico (RIA)** | Documento em 4 seções: (1) Mapeamento LGPD, base legal, retenção e anonimização; (2) Auditoria quantitativa de *fairness* (Paridade Demográfica e Igualdade de Oportunidade por renda, região e setor); (3) Direito à explicação (Art. 20 LGPD) com exemplo real e decomposição exata; (4) Impactos sociais e auditoria trimestral. | [`docs/RIA.md`](./docs/RIA.md), [`src/auditoria/fairness_explicabilidade.py`](./src/auditoria/fairness_explicabilidade.py) e [`docs/auditoria_fairness_resultados.json`](./docs/auditoria_fairness_resultados.json) |
+| **E3 — Proteção Formal do IPTU Social** | Exclusão formal de **idosos, aposentados, pensionistas e pessoas com deficiência de baixa renda** (além de bloqueio *fail-closed* para elegibilidade indeterminada) no scoring, `FilaCobrancaHeap`, pipeline, exportação CSV e MVP, comprovada por 10 testes obrigatórios. | [`src/scoring/protecao_social.py`](./src/scoring/protecao_social.py), [`src/scoring/recuperabilidade.py`](./src/scoring/recuperabilidade.py), [`src/pipeline/carregamento_inferencia.py`](./src/pipeline/carregamento_inferencia.py), [`app.py`](./app.py) e [`tests/test_iptu_social.py`](./tests/test_iptu_social.py) |
+| **E4 — Portfólio Revisado e Governança** | Repositório consolidado com MVP, documentos de governança, backlog do PO, relatório de execução e diário de bordo da equipe. | [`README.md`](./README.md), [`docs/BACKLOG_PO_SPRINT5.md`](./docs/BACKLOG_PO_SPRINT5.md), [`docs/RELATORIO_EXECUCAO_SPRINT5.md`](./docs/RELATORIO_EXECUCAO_SPRINT5.md) e [`docs/diario_de_bordo_sprint5.md`](./docs/diario_de_bordo_sprint5.md) |
+
+## 5.2. Como Executar Auditoria Ética e Suíte Completa de Testes (52 Testes)
+
+```bash
+# 1. Executar auditoria de fairness e explicabilidade (Art. 20 LGPD)
+python -m src.auditoria.fairness_explicabilidade
+
+# 2. Executar toda a suíte de testes automatizados (52 testes)
+python -m unittest discover -s tests -v
+```
