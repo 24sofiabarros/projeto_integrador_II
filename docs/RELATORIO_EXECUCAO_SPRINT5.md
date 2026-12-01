@@ -60,7 +60,7 @@
 | **E2.3 — RIA Seção 3 (Explicação Art. 20 LGPD)** | `calcular_importancia_global_rf` + `explicar_predicao_local_rf` + `docs/RIA.md` (Seção 3) | Reconstrução aditiva exata (`erro = 0.0`) validada em 2 exemplos reais sintéticos do teste 2024 e testada em `test_explicacao_local_aditiva_exata` | **APROVADO** |
 | **E2.4 — RIA Seção 4 (Impactos Sociais)** | `docs/RIA.md` (Seção 4) | Riscos, grupos afetados, supervisão humana, caráter auxiliar do score e auditoria trimestral documentados | **APROVADO** |
 | **E3 — Proteção IPTU Social** | `src/scoring/protecao_social.py`, `recuperabilidade.py`, `arquitetura_dados.py`, `carregamento_inferencia.py`, `app.py` | `tests/test_iptu_social.py` (10 testes obrigatórios aprovados) + CLI `src/main.py`; critérios legais municipais exatos permanecem dependentes de confirmação institucional (fail-closed ativo) | **PARCIALMENTE APROVADO** *(implementação técnica e testes aprovados; regras legais municipais pendentes de confirmação)* |
-| **E4 — Portfólio Revisado** | `README.md`, `app.py`, `docs/`, `models/`, `tests/` | `python -m unittest discover tests -v` (**52 testes em 13,823s — OK**); `py_compile` e CLI `src/main.py` executados com sucesso | **APROVADO** |
+| **E4 — Portfólio Revisado** | `README.md`, `app.py`, `docs/`, `models/`, `tests/` | `python -m unittest discover tests -v` (**52 testes em 13,823s — OK**); `py_compile`, CLI `src/main.py` e validação interativa Streamlit `AppTest` (**0 exceções** no carregamento inicial e nos fluxos de simulador `Idoso` e `Não Protegido`) | **APROVADO** |
 
 ---
 
@@ -75,7 +75,8 @@
   3. `25e4c6e` — `feat(fairness): implement subgroup fairness audit and local explainability`
   4. `80ff4ba` — `fix(security): mask cpf_cnpj in ETL pipeline and update gitignore`
   5. `da29ffd` — `docs(sprint-5): add model card, RIA, PO backlog and update MVP and README`
-  6. Commit subsequente de publicação deste relatório (`docs(sprint-5): add Sprint 5 execution report`).
+  6. `960f816` — `docs(sprint-5): add Sprint 5 execution report`
+  7. Commit subsequente registrando a verificação interativa `AppTest` do MVP neste relatório.
 * **Observação sobre PR/Merge na `main`:** Como a CLI `gh` não está disponível no ambiente local, o push é realizado para a branch `sprint-5-governanca-etica` preservando `main` e permitindo abertura de Pull Request pela interface web do GitHub.
 
 ---
