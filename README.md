@@ -285,30 +285,62 @@ Os prints de colaboração comprovando o histórico de commits da equipe no cicl
 
 # 🔄 Fase 3: Sprint 3 — Coleta Automatizada, Pipeline ETL e Análise Exploratória (EDA)
 
-Esta seção resume as entregas da **Sprint 3**, cujo objetivo foi estruturar a esteira completa de ingestão, tratamento, enriquecimento socioeconômico e análise exploratória dos dados tributários de Palmas-TO, preparando a base e os diagnósticos iniciais para os modelos preditivos da Sprint 4.
+Esta seção consolida as entregas da **Sprint 3 (data limite: 27/10/2026 | Status: Unificado / Main)**, cujo objetivo foi estruturar a esteira completa de ingestão automatizada, tratamento, enriquecimento socioeconômico com dados do IBGE e análise exploratória geoespacial dos dados tributários de Palmas-TO, preparando a base e os diagnósticos iniciais para os modelos preditivos da Sprint 4[cite: 12].
 
-## Resumo do que foi feito e por quê
+## 3.1. Visão Geral da Equipe e Distribuição de Responsabilidades
 
-| Entregável | O que foi feito | Por que foi feito | Artefatos Principais |
-| :--- | :--- | :--- | :--- |
-| **E1 — Coleta Automatizada via API REST** | Implementação do cliente REST (`ColetorAPISefin`) com Bearer Token, paginação automática, rate-limit mínimo de `1,0s`, servidor mock local para testes, anonimização LGPD em memória e 11 testes unitários. | Garantir a extração automatizada e segura dos dados tributários (IPTU, ISS e Dívida Ativa), respeitando limites de requisição e protegendo dados pessoais (CPF/CNPJ, e-mail e telefone) antes de qualquer gravação em disco. | [`src/coleta/coleta_api.py`](./src/coleta/coleta_api.py), [`.env.example`](./.env.example), [`tests/test_coleta.py`](./tests/test_coleta.py) |
-| **E2 — Pipeline ETL e Enriquecimento IBGE** | Construção do pipeline `extrair → transformar → enriquecer → engenharia de atributos → carregar` (`etl_sefin.py` e `enriquecimento_ibge.py`), com normalização monetária/temporal, desduplicação e geração de `base_limpa.csv` e `base_pronta.csv` (58.557 registros). | Padronizar e higienizar os dados brutos heterogêneos, criar variáveis analíticas (`faixa_valor`, `tempo_inadimplencia_dias` e sazonalidade) e incorporar contexto socioeconômico por setor urbano (renda, população e densidade do IBGE). | [`src/etl/etl_sefin.py`](./src/etl/etl_sefin.py), [`src/etl/enriquecimento_ibge.py`](./src/etl/enriquecimento_ibge.py), [`data/bruto/ibge_setores_palmas.csv`](./data/bruto/ibge_setores_palmas.csv), [`data/pronto/base_pronta.csv`](./data/pronto/base_pronta.csv) |
-| **E3 — EDA e Mapa Geoespacial** | Execução da Análise Exploratória em Jupyter Notebook, cálculo de estatísticas descritivas por tributo e visão macro da base ETL, quatro gráficos analíticos e mapa interativo por setor urbano em Leaflet.js. | Identificar padrões de sazonalidade, distribuição de valores e concentração territorial da dívida ativa em Palmas-TO (evidenciando o peso do ISS e a proteção ao IPTU Social) para orientar a priorização da cobrança. | [`notebooks/eda_inadimplencia.ipynb`](./notebooks/eda_inadimplencia.ipynb), [`docs/relatorio_eda_inadimplencia.md`](./docs/relatorio_eda_inadimplencia.md), [`docs/mapa_inadimplencia_palmas.html`](./docs/mapa_inadimplencia_palmas.html) |
-
-## Como Executar os Módulos da Sprint 3
-
-```powershell
-# 1. Coleta automatizada (modo simulação local configurado no .env)
-python -m src.coleta.coleta_api
-
-# 2. Testes da camada de coleta (11 testes)
-python -m unittest tests.test_coleta -v
-
-# 3. Pipeline ETL completo
-python src/etl/etl_sefin.py
-```
+| Integrante | Papel no Projeto | Entregável / Foco da Tarefa | Peso | Branch |
+| :--- | :--- | :--- | :---: | :--- |
+| **Hyago Queiroz** | Product Owner | E1: Coleta Automatizada via API REST | 25% | `feat/sprint3-e1-coleta` |
+| **Sofia Barros** | Dev Técnica | E2: Pipeline ETL Funcional Ponta a Ponta | 35% | `feat/sprint3-e2-etl` |
+| **Vitória Alves** | Scrum Master | E3: EDA e Mapa Geoespacial de Palmas | 25% | `feat/sprint3-e3-eda` |
+| **Maiara & Ludmylla** | Devs Técnicas | E4: Reprodutibilidade, Esteira & Git Main | 15% | `feat/sprint3-e4-readme`[cite: 12] |
 
 ---
+
+## 3.2. Especificação Detalhada das Atividades por Entregável
+
+### Entregável E1 — Coleta Automatizada via API REST (`Hyago Queiroz — PO`)
+- **Autenticação Segura:** Configuração do cabeçalho `Authorization: Bearer` lendo a chave de variável de ambiente via arquivo `.env`, com tratamento contra erros HTTP `401` e `403`.
+- **Paginação & Rate-Limiting:** Iteração automática nas páginas da API (`page=1`, `page=2`...) acumulando os registros, com pausas éticas (`time.sleep(1.0)`) e tratamento para código HTTP `429`.
+- **Anonimização LGPD:** Mascaramento prévio de CPFs e CNPJs antes do salvamento em disco e descarte de dados pessoais sensíveis não necessários.
+- **Persistência:** Armazenamento de arquivos JSON/CSV datados em `data/bruto/` com carimbos de data/hora no nome e fornecimento do modelo `.env.example` (`src/coleta/coleta_api.py`, `tests/test_coleta.py`)[cite: 12].
+
+### Entregável E2 — Pipeline ETL & Base 3FN (`Sofia Barros — Dev Técnica`)
+- **Extração & Limpeza:** Leitura de dados brutos e consolidação de IPTU, ISS e Dívida Ativa no Pandas, com tratamento de nulos/duplicatas e geração de `data/limpo/base_limpa.csv` (`src/etl/etl_sefin.py`).
+- **Enriquecimento IBGE:** Cruzamento de setores urbanos de Palmas com o Censo IBGE (renda média, população e densidade) no módulo `src/etl/enriquecimento_ibge.py` (`data/bruto/ibge_setores_palmas.csv`).
+- **Feature Engineering:** Criação de atributos analíticos (`tempo_inadimplencia_dias`, `faixa_valor`, `sazonalidade_mes`, `sazonalidade_trimestre`) e gravação de `data/pronto/base_pronta.csv` (58.557 registros).
+- **Carga PostgreSQL 3FN & Logs:** Carga atômica com *rollback* nas tabelas `contribuinte`, `imovel` e `divida_ativa`, gerando registros de execução em `logs/etl_execucao.log`[cite: 12].
+
+### Entregável E3 — EDA & Mapa Geoespacial (`Vitória Alves — Scrum Master`)
+- **Estatísticas Descritivas:** Cálculo de média, mediana, desvio padrão, quartis e extremos (`min`/`max`) para os débitos dos tributos IPTU, ISS e ITBI.
+- **Visualizações Analíticas:** Criação do notebook [`notebooks/eda_inadimplencia.ipynb`](./notebooks/eda_inadimplencia.ipynb) contendo 4 categorias de gráficos acompanhados de frases de leitura explícitas (Evolução Temporal, Composição por Tributo, Distribuição de Valores e Relação Score vs. Valor).
+- **Mapeamento Geoespacial de Palmas:** Geração de mapa interativo detalhando a inadimplência por setores urbanos (Plano Diretor Sul, Plano Diretor Norte, Taquaralto, Jardim Aureny, etc.), exportado para [`docs/mapa_inadimplencia_palmas.html`](./docs/mapa_inadimplencia_palmas.html).
+- **Relatório Técnico:** Síntese formal consolidada no arquivo [`docs/relatorio_eda_inadimplencia.md`](./docs/relatorio_eda_inadimplencia.md)[cite: 13].
+
+### Entregável E4 — Reprodutibilidade, Esteira & Git Main (`Maiara Xerente & Ludmylla Teixeira — Devs Técnicas`)
+- **Documentação & Reprodutibilidade:** Atualização completa do `README.md` garantindo instruções claras de execução do zero, mantendo o histórico das Sprints anteriores.
+- **Congelamento de Dependências:** Consolidação de versões no `requirements.txt` (`requests`, `pandas`, `psycopg2-binary`, `folium`, `geopandas`, `matplotlib`, `seaborn`, entre outras).
+- **Execução Unificada (Runner):** Construção e testes dos scripts de automação `executar_esteira.py` e `executar_esteira.bat` para rodar todo o pipeline com 1 clique.
+- **Integração Final Git:** Revisão e *merge* dos Pull Requests de Hyago, Sofia e Vitória na branch `main`, registrando a comprovação de commits em `docs/historico_commits_sprint3.png`[cite: 13].
+
+---
+
+## 3.3. Arquitetura da Esteira Integrada e Fluxo de Dados
+
+A esteira automatizada encadeia as contribuições individuais em uma sequência lógica sem intervenções manuais, garantindo execução 100% reprodutível em ambiente limpo[cite: 13]:
+
+```text
+[1. API Sefin (E1)] ──(Coleta/LGPD)──▶ data/bruto/*.json
+                                              │
+                                              ▼
+[2. Pipeline ETL (E2)] ──(Limpeza + IBGE + Eng.)──▶ data/pronto/base_pronta.csv
+         │                                            │
+         ▼                                            ▼
+Carga Banco 3FN (PostgreSQL ACID)            [3. EDA & Geo (E3)] ──▶ Mapa HTML & Notebook
+                                                      │
+                                                      ▼
+                                             [4. Runner (E4)] ──▶ executar_esteira.py (Main)
 
 # 🚀 Fase 4: Sprint 4 — Modelo de IA, Scoring de Recuperabilidade e Painel MVP
 
