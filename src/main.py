@@ -104,6 +104,12 @@ def main():
     print(f"\n✅ Inferência concluída com sucesso em {metadados['tempo_execucao_ms']} ms!")
     print(f"   - Score Médio de Recuperabilidade: {metadados['score_medio']:.1f} / 100")
     print(f"   - Probabilidade Média de Recuperação: {metadados['probabilidade_recuperacao_media']*100:.1f}%")
+    print(
+        "   - Governança Social (IPTU Social): "
+        f"Elegíveis={metadados.get('total_casos_elegiveis_cobranca', 0)} | "
+        f"Protegidos={metadados.get('total_casos_protegidos_iptu_social', 0)} | "
+        f"Pendentes de Verificação={metadados.get('total_casos_pendentes_verificacao', 0)}"
+    )
     print("   - Distribuição das Faixas de Priorização:")
     for faixa, qtd in metadados["distribuicao_faixas"].items():
         pct = (qtd / len(df_resultado)) * 100

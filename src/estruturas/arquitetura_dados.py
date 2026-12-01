@@ -48,14 +48,35 @@ class FilaCobrancaHeap:
     """
     Heap Máximo para organizar a fila de cobrança da Dívida Ativa.
     Prioriza débitos com maior score de recuperabilidade.
-    Exclui automaticamente beneficiários do IPTU Social.
+    Exclui automaticamente beneficiários do IPTU Social e casos de
+    elegibilidade social indeterminada (fail-closed).
     """
     def __init__(self):
-        self.heap: List[Tuple[float, str, str, float, bool]] = []
+        self.heap: List[Tuple[float, str, str, float]] = []
 
-    def inserir_divida(self, score: float, id_divida: str, inscricao: str, valor: float, iptu_social: bool):
-        # Regra de Negócio: Isentos do IPTU Social não entram na fila preditiva de cobrança
-        if iptu_social:
+    def inserir_divida(
+        self,
+        score: float,
+        id_divida: str,
+        inscricao: str,
+        valor: float,
+        iptu_social: object,
+        elegivel_acao_preditiva: Optional[bool] = None,
+    ):
+        # Regra de Negócio e Governança (Sprint 5):
+        # Protegidos do IPTU Social ou casos com elegibilidade indeterminada
+        # não entram na fila preditiva de cobrança.
+        if elegivel_acao_preditiva is False:
+            return
+        if iptu_social is None:
+            return
+        if isinstance(iptu_social, float) and iptu_social != iptu_social:  # NaN
+            return
+        if isinstance(iptu_social, str):
+            val_norm = iptu_social.strip().lower()
+            if val_norm not in {"false", "0", "nao", "não", "n", "no"}:
+                return
+        elif bool(iptu_social):
             return
         # heapq no Python é Min-Heap por padrão. Invertemos o sinal do score para simular Max-Heap.
         heapq.heappush(self.heap, (-score, id_divida, inscricao, valor))

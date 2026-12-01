@@ -34,6 +34,12 @@ from typing import Any, Dict, List, Optional, Tuple, Union
 import numpy as np
 import pandas as pd
 
+from src.scoring.protecao_social import (
+    AvaliacaoProtecaoSocial,
+    StatusProtecaoSocial,
+    avaliar_protecao_social,
+)
+
 
 class FaixaRecuperabilidade(str, enum.Enum):
     """Categorias operacionais de priorização de cobrança na SEFIN Palmas."""
@@ -53,6 +59,9 @@ class ResultadoScoring:
     fatores_contribuicao: Dict[str, float] = field(default_factory=dict)
     bloqueio_cobranca_social: bool = False
     justificativa_operacional: str = ""
+    status_protecao_social: str = StatusProtecaoSocial.NAO_PROTEGIDO.value
+    elegivel_acao_preditiva: bool = True
+    categorias_protegidas: Tuple[str, ...] = field(default_factory=tuple)
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -64,6 +73,9 @@ class ResultadoScoring:
             "fatores_contribuicao": {k: round(v, 2) for k, v in self.fatores_contribuicao.items()},
             "bloqueio_cobranca_social": self.bloqueio_cobranca_social,
             "justificativa_operacional": self.justificativa_operacional,
+            "status_protecao_social": self.status_protecao_social,
+            "elegivel_acao_preditiva": self.elegivel_acao_preditiva,
+            "categorias_protegidas": list(self.categorias_protegidas),
         }
 
 
@@ -207,7 +219,14 @@ class ScoringRecuperabilidade:
         historico_parcelamentos: int = 0,
         execucao_ajuizada: str = "Não",
         faixa_renda: str = "2 a 5 SM",
-        isencao_iptu_social: bool = False,
+        isencao_iptu_social: Optional[bool] = False,
+        idoso: Any = None,
+        aposentado: Any = None,
+        pensionista: Any = None,
+        pcd_baixa_renda: Any = None,
+        categorias_protegidas: Any = None,
+        status_elegibilidade_social: Any = None,
+        dados_protecao: Optional[Dict[str, Any]] = None,
     ) -> ResultadoScoring:
         """
         Calcula o score de recuperabilidade completo para um único registro.
@@ -221,7 +240,11 @@ class ScoringRecuperabilidade:
             historico_parcelamentos: quantidade de acordos ou adesões prévias.
             execucao_ajuizada: "Sim" ou "Não" para processo judicial instaurado.
             faixa_renda: faixa de renda domiciliar setorial (Censo IBGE / Palmas).
-            isencao_iptu_social: booleano de proteção social ao contribuinte vulnerável.
+            isencao_iptu_social: booleano/triestado de proteção social ao contribuinte vulnerável.
+            idoso / aposentado / pensionista / pcd_baixa_renda: indicadores oficiais dos grupos protegidos.
+            categorias_protegidas: lista ou string com categorias protegidas do IPTU Social.
+            status_elegibilidade_social: status explícito de verificação institucional.
+            dados_protecao: dicionário completo com atributos cadastrais de elegibilidade social.
         """
         # Validação e saneamento de probabilidades
         if probabilidade_recuperacao is None or math.isnan(probabilidade_recuperacao):
@@ -260,18 +283,40 @@ class ScoringRecuperabilidade:
         # 4. Score Base Ponderado
         score_bruto = (self.peso_ml * componente_ml) + (self.peso_material * componente_material)
 
-        # 5. Aplicação de Regras de Negócio e Proteção Social
-        bloqueio_social = False
-        justificativa = "Score calculado com base em modelo supervisionado e atributos cadastrais objetivos."
+        # 5. Aplicação de Regras de Negócio e Proteção Social Formal (Sprint 5 - E3)
+        avaliacao_social: AvaliacaoProtecaoSocial = avaliar_protecao_social(
+            registro=dados_protecao,
+            isencao_iptu_social=isencao_iptu_social,
+            idoso=idoso,
+            aposentado=aposentado,
+            pensionista=pensionista,
+            pcd_baixa_renda=pcd_baixa_renda,
+            categorias_protegidas=categorias_protegidas,
+            status_elegibilidade_social=status_elegibilidade_social,
+        )
 
-        if isencao_iptu_social:
+        if avaliacao_social.protegido:
             bloqueio_social = True
-            # Contribuinte vulnerável do IPTU Social não deve sofrer cobrança coercitiva agressiva
+            # Contribuinte amparado pelo IPTU Social não entra em cobrança preditiva
             score_final = min(score_bruto, 25.0)
             faixa = FaixaRecuperabilidade.BAIXA
-            canal = "Proteção Social / Encaminhamento para Revisão de Isenção (IPTU Social)"
-            justificativa = "Contribuinte amparado pela política de proteção do IPTU Social. Cobrança coercitiva suspensa."
+            canal = "Proteção Social / Excluído da Cobrança Preditiva (IPTU Social)"
+            justificativa = avaliacao_social.motivo
+        elif avaliacao_social.elegibilidade_indeterminada:
+            bloqueio_social = True
+            # Fail-closed: preserva score e faixa analítica para estatística/auditoria,
+            # mas bloqueia encaminhamento automático até verificação cadastral.
+            score_final = float(np.clip(score_bruto, 5.0, 99.0))
+            if score_final >= self.limiar_alta:
+                faixa = FaixaRecuperabilidade.ALTA
+            elif score_final >= self.limiar_media:
+                faixa = FaixaRecuperabilidade.MEDIA
+            else:
+                faixa = FaixaRecuperabilidade.BAIXA
+            canal = "Bloqueio Preventivo / Aguardando Verificação de Elegibilidade Social"
+            justificativa = avaliacao_social.motivo
         else:
+            bloqueio_social = False
             score_final = float(np.clip(score_bruto, 5.0, 99.0))
             if score_final >= self.limiar_alta:
                 faixa = FaixaRecuperabilidade.ALTA
@@ -304,6 +349,9 @@ class ScoringRecuperabilidade:
             fatores_contribuicao=fatores,
             bloqueio_cobranca_social=bloqueio_social,
             justificativa_operacional=justificativa,
+            status_protecao_social=avaliacao_social.status.value,
+            elegivel_acao_preditiva=avaliacao_social.elegivel_acao_preditiva,
+            categorias_protegidas=avaliacao_social.categorias_identificadas,
         )
 
 
@@ -314,7 +362,8 @@ def calcular_score_lote(
 ) -> pd.DataFrame:
     """
     Aplica o motor de scoring a um lote completo (DataFrame), retornando
-    as novas colunas calculadas de forma vetorizada e transparente.
+    as novas colunas calculadas de forma transparente e aplicando proteção
+    formal ao IPTU Social (incluindo bloqueio preventivo em casos indeterminados).
     """
     if engine is None:
         engine = ScoringRecuperabilidade()
@@ -331,6 +380,11 @@ def calcular_score_lote(
     canais = []
     p_inad_list = []
     bloqueios = []
+    status_social_list = []
+    elegiveis_list = []
+    indeterminados_list = []
+    categorias_list = []
+    motivos_list = []
 
     for idx, (_, row) in enumerate(df.iterrows()):
         p_recup = probs[idx]
@@ -341,7 +395,10 @@ def calcular_score_lote(
         parc = row.get("historico_parcelamentos", 0)
         ajuizada = row.get("execucao_ajuizada", "Não")
         renda = row.get("faixa_renda", "2 a 5 SM")
-        iptu_soc = bool(row.get("isencao_iptu_social", False))
+
+        row_dict = row.to_dict()
+        # Passa isencao_iptu_social=None quando ausente na linha para acionar fail-closed em lote
+        isencao_val = row_dict.get("isencao_iptu_social", None)
 
         res = engine.calcular_score_individual(
             probabilidade_recuperacao=p_recup,
@@ -352,7 +409,8 @@ def calcular_score_lote(
             historico_parcelamentos=int(parc) if pd.notna(parc) else 0,
             execucao_ajuizada=str(ajuizada) if pd.notna(ajuizada) else "Não",
             faixa_renda=str(renda) if pd.notna(renda) else "2 a 5 SM",
-            isencao_iptu_social=iptu_soc,
+            isencao_iptu_social=isencao_val,
+            dados_protecao=row_dict,
         )
 
         scores.append(res.score)
@@ -360,6 +418,11 @@ def calcular_score_lote(
         canais.append(res.canal_recomendado)
         p_inad_list.append(res.probabilidade_inadimplencia)
         bloqueios.append(res.bloqueio_cobranca_social)
+        status_social_list.append(res.status_protecao_social)
+        elegiveis_list.append(res.elegivel_acao_preditiva)
+        indeterminados_list.append(res.status_protecao_social == StatusProtecaoSocial.PENDENTE_VERIFICACAO.value)
+        categorias_list.append(", ".join(res.categorias_protegidas))
+        motivos_list.append(res.justificativa_operacional)
 
     df_result = df.copy()
     df_result["score_recuperabilidade"] = scores
@@ -368,5 +431,10 @@ def calcular_score_lote(
     df_result["probabilidade_inadimplencia"] = p_inad_list
     df_result["probabilidade_recuperacao"] = np.round(probs, 4)
     df_result["bloqueio_cobranca_social"] = bloqueios
+    df_result["status_protecao_social"] = status_social_list
+    df_result["elegivel_acao_preditiva"] = elegiveis_list
+    df_result["elegibilidade_indeterminada"] = indeterminados_list
+    df_result["categorias_protegidas"] = categorias_list
+    df_result["motivo_protecao_social"] = motivos_list
 
     return df_result
