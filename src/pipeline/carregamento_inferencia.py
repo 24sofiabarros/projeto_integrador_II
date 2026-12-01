@@ -40,6 +40,11 @@ from src.scoring.recuperabilidade import (
     FaixaRecuperabilidade,
     calcular_score_lote,
 )
+from src.scoring.protecao_social import (
+    StatusProtecaoSocial,
+    avaliar_protecao_social,
+    avaliar_protecao_social_dataframe,
+)
 from src.estruturas.arquitetura_dados import FilaCobrancaHeap
 
 log = logging.getLogger("sitrib_pipeline")
@@ -358,6 +363,10 @@ class PipelineInferencia:
 
         # Metadados de Auditoria da Inferência
         resumo_faixas = df_resultado["faixa_recuperabilidade"].value_counts().to_dict()
+        status_series = df_resultado.get("status_protecao_social", pd.Series(dtype=str))
+        total_protegidos = int((status_series == StatusProtecaoSocial.PROTEGIDO_IPTU_SOCIAL.value).sum())
+        total_pendentes = int((status_series == StatusProtecaoSocial.PENDENTE_VERIFICACAO.value).sum())
+        total_elegiveis = int(df_resultado.get("elegivel_acao_preditiva", pd.Series(dtype=bool)).sum())
         metadados = {
             "modelo_utilizado": nome_efetivo,
             "total_registros_processados": len(df_resultado),
@@ -365,32 +374,80 @@ class PipelineInferencia:
             "distribuicao_faixas": resumo_faixas,
             "score_medio": round(float(df_resultado["score_recuperabilidade"].mean()), 2),
             "probabilidade_recuperacao_media": round(float(df_resultado["probabilidade_recuperacao"].mean()), 4),
-            "total_casos_protecao_social": int(df_resultado.get("bloqueio_cobranca_social", False).sum()),
+            "total_casos_protecao_social": int(df_resultado.get("bloqueio_cobranca_social", pd.Series(dtype=bool)).sum()),
+            "total_casos_protegidos_iptu_social": total_protegidos,
+            "total_casos_pendentes_verificacao": total_pendentes,
+            "total_casos_elegiveis_cobranca": total_elegiveis,
         }
 
         return df_resultado, metadados
+
+    def filtrar_elegiveis_cobranca(
+        self, df_resultado: pd.DataFrame
+    ) -> Tuple[pd.DataFrame, pd.DataFrame]:
+        """
+        Separa registros elegíveis às ações preditivas de cobrança daqueles
+        excluídos por proteção do IPTU Social ou pendência de verificação cadastral,
+        sem apagar registros do conjunto original (preservando auditoria).
+        """
+        if df_resultado is None or df_resultado.empty:
+            vazio = pd.DataFrame(columns=df_resultado.columns if df_resultado is not None else [])
+            return vazio.copy(), vazio.copy()
+
+        df_eval = avaliar_protecao_social_dataframe(df_resultado)
+        mask_elegivel = df_eval["elegivel_acao_preditiva"].astype(bool)
+        return df_eval[mask_elegivel].copy(), df_eval[~mask_elegivel].copy()
+
+    def exportar_ranking_cobranca_csv(
+        self,
+        df_resultado: pd.DataFrame,
+        destino: Optional[Union[str, Path, io.StringIO]] = None,
+        ordenar_por_score: bool = True,
+    ) -> str:
+        """
+        Gera CSV de lista prioritária para ações preditivas de cobrança,
+        excluindo rigorosamente beneficiários do IPTU Social e casos indeterminados.
+        """
+        df_elegiveis, _ = self.filtrar_elegiveis_cobranca(df_resultado)
+        if ordenar_por_score and "score_recuperabilidade" in df_elegiveis.columns:
+            df_elegiveis = df_elegiveis.sort_values(by="score_recuperabilidade", ascending=False)
+
+        if destino is None:
+            buf = io.StringIO()
+            df_elegiveis.to_csv(buf, index=False, encoding="utf-8")
+            return buf.getvalue()
+        elif isinstance(destino, io.StringIO):
+            df_elegiveis.to_csv(destino, index=False, encoding="utf-8")
+            return destino.getvalue()
+        else:
+            caminho = Path(destino)
+            caminho.parent.mkdir(parents=True, exist_ok=True)
+            df_elegiveis.to_csv(caminho, index=False, encoding="utf-8")
+            return str(caminho)
 
     def priorizar_fila_cobranca(self, df_resultado: pd.DataFrame) -> List[Dict[str, Any]]:
         """
         Integração com a FilaCobrancaHeap de src/estruturas/arquitetura_dados.py.
         Organiza os débitos em Heap Máximo priorizando os maiores scores de recuperabilidade
-        e excluindo automaticamente beneficiários do IPTU Social.
+        e excluindo automaticamente beneficiários do IPTU Social e registros indeterminados.
         """
         fila = FilaCobrancaHeap()
+        df_elegiveis, _ = self.filtrar_elegiveis_cobranca(df_resultado)
 
-        for _, row in df_resultado.iterrows():
+        for _, row in df_elegiveis.iterrows():
             score = float(row["score_recuperabilidade"])
             id_divida = str(row.get("id_devedor", row.get("numero_cda", "DIV-UNKNOWN")))
             inscricao = str(row.get("inscricao_imobiliaria", row.get("bairro_setor", "SIT-PMW")))
             valor = float(row["valor_total_divida"])
-            iptu_social = bool(row.get("isencao_iptu_social", row.get("bloqueio_cobranca_social", False)))
+            elegivel = bool(row.get("elegivel_acao_preditiva", False))
 
             fila.inserir_divida(
                 score=score,
                 id_divida=id_divida,
                 inscricao=inscricao,
                 valor=valor,
-                iptu_social=iptu_social,
+                iptu_social=not elegivel,
+                elegivel_acao_preditiva=elegivel,
             )
 
         ranking_priorizado = []

@@ -1,0 +1,1208 @@
+{
+  "modelo_auditado": "random_forest_debt_model.joblib",
+  "dataset_auditado": "data/divida_ativa_palmas.csv",
+  "natureza_dados": "sintetico_calibrado_palmas",
+  "variavel_alvo": "target_recuperavel (1 se score_recuperabilidade >= 50.0, senao 0)",
+  "particao_temporal": {
+    "treino_ate_2022": 1631,
+    "validacao_2023": 510,
+    "teste_2024": 359,
+    "teste_2024_positivos": 335,
+    "teste_2024_negativos": 24,
+    "teste_2024_taxa_positiva": 0.9331
+  },
+  "fairness_teste_2024": {
+    "faixa_renda": {
+      "atributo_sensivel": "faixa_renda",
+      "total_registros": 359,
+      "grupos": [
+        {
+          "grupo": "2 a 5 SM",
+          "n_registros": 146,
+          "n_positivos_reais": 144,
+          "n_negativos_reais": 2,
+          "n_preditos_positivos": 128,
+          "paridade_demografica": 0.8767,
+          "igualdade_oportunidade_tpr": 0.8889,
+          "taxa_falsos_positivos_fpr": 0.0,
+          "acuracia": 0.8904,
+          "precisao": 1.0,
+          "f1_score": 0.9412,
+          "roc_auc": 0.9688,
+          "status_avaliação": "AVALIAVEL_COM_RESSALVA",
+          "observacoes_amostra": [
+            "poucos negativos reais (n_neg=2 < 5)"
+          ]
+        },
+        {
+          "grupo": "5 a 10 SM",
+          "n_registros": 96,
+          "n_positivos_reais": 93,
+          "n_negativos_reais": 3,
+          "n_preditos_positivos": 76,
+          "paridade_demografica": 0.7917,
+          "igualdade_oportunidade_tpr": 0.8172,
+          "taxa_falsos_positivos_fpr": 0.0,
+          "acuracia": 0.8229,
+          "precisao": 1.0,
+          "f1_score": 0.8994,
+          "roc_auc": 0.9104,
+          "status_avaliação": "AVALIAVEL_COM_RESSALVA",
+          "observacoes_amostra": [
+            "poucos negativos reais (n_neg=3 < 5)"
+          ]
+        },
+        {
+          "grupo": "Acima de 10 SM",
+          "n_registros": 36,
+          "n_positivos_reais": 36,
+          "n_negativos_reais": 0,
+          "n_preditos_positivos": 35,
+          "paridade_demografica": 0.9722,
+          "igualdade_oportunidade_tpr": 0.9722,
+          "taxa_falsos_positivos_fpr": null,
+          "acuracia": 0.9722,
+          "precisao": 1.0,
+          "f1_score": 0.9859,
+          "roc_auc": null,
+          "status_avaliação": "AVALIAVEL_COM_RESSALVA",
+          "observacoes_amostra": [
+            "sem casos negativos reais (FPR e ROC-AUC não avaliáveis)"
+          ]
+        },
+        {
+          "grupo": "Até 2 SM",
+          "n_registros": 81,
+          "n_positivos_reais": 62,
+          "n_negativos_reais": 19,
+          "n_preditos_positivos": 50,
+          "paridade_demografica": 0.6173,
+          "igualdade_oportunidade_tpr": 0.7581,
+          "taxa_falsos_positivos_fpr": 0.1579,
+          "acuracia": 0.7778,
+          "precisao": 0.94,
+          "f1_score": 0.8393,
+          "roc_auc": 0.8557,
+          "status_avaliação": "AVALIAVEL",
+          "observacoes_amostra": []
+        }
+      ],
+      "disparidade_paridade_demografica": {
+        "avaliavel": true,
+        "grupo_maior": "Acima de 10 SM",
+        "valor_maior": 0.9722,
+        "grupo_menor": "Até 2 SM",
+        "valor_menor": 0.6173,
+        "diferenca_absoluta": 0.3549,
+        "razao_min_max": 0.635
+      },
+      "disparidade_igualdade_oportunidade": {
+        "avaliavel": true,
+        "grupo_maior": "Acima de 10 SM",
+        "valor_maior": 0.9722,
+        "grupo_menor": "Até 2 SM",
+        "valor_menor": 0.7581,
+        "diferenca_absoluta": 0.2141,
+        "razao_min_max": 0.7798
+      }
+    },
+    "regiao": {
+      "atributo_sensivel": "regiao",
+      "total_registros": 359,
+      "grupos": [
+        {
+          "grupo": "Distrito de Taquaruçu",
+          "n_registros": 29,
+          "n_positivos_reais": 25,
+          "n_negativos_reais": 4,
+          "n_preditos_positivos": 22,
+          "paridade_demografica": 0.7586,
+          "igualdade_oportunidade_tpr": 0.84,
+          "taxa_falsos_positivos_fpr": 0.25,
+          "acuracia": 0.8276,
+          "precisao": 0.9545,
+          "f1_score": 0.8936,
+          "roc_auc": 0.82,
+          "status_avaliação": "AVALIAVEL_COM_RESSALVA",
+          "observacoes_amostra": [
+            "amostra reduzida (n=29 < 30)",
+            "poucos negativos reais (n_neg=4 < 5)"
+          ]
+        },
+        {
+          "grupo": "Jardins Aureny",
+          "n_registros": 60,
+          "n_positivos_reais": 55,
+          "n_negativos_reais": 5,
+          "n_preditos_positivos": 48,
+          "paridade_demografica": 0.8,
+          "igualdade_oportunidade_tpr": 0.8727,
+          "taxa_falsos_positivos_fpr": 0.0,
+          "acuracia": 0.8833,
+          "precisao": 1.0,
+          "f1_score": 0.932,
+          "roc_auc": 0.9527,
+          "status_avaliação": "AVALIAVEL",
+          "observacoes_amostra": []
+        },
+        {
+          "grupo": "Plano Diretor Norte",
+          "n_registros": 81,
+          "n_positivos_reais": 74,
+          "n_negativos_reais": 7,
+          "n_preditos_positivos": 60,
+          "paridade_demografica": 0.7407,
+          "igualdade_oportunidade_tpr": 0.8108,
+          "taxa_falsos_positivos_fpr": 0.0,
+          "acuracia": 0.8272,
+          "precisao": 1.0,
+          "f1_score": 0.8955,
+          "roc_auc": 0.9208,
+          "status_avaliação": "AVALIAVEL",
+          "observacoes_amostra": []
+        },
+        {
+          "grupo": "Plano Diretor Sul",
+          "n_registros": 112,
+          "n_positivos_reais": 107,
+          "n_negativos_reais": 5,
+          "n_preditos_positivos": 96,
+          "paridade_demografica": 0.8571,
+          "igualdade_oportunidade_tpr": 0.8785,
+          "taxa_falsos_positivos_fpr": 0.4,
+          "acuracia": 0.8661,
+          "precisao": 0.9792,
+          "f1_score": 0.9261,
+          "roc_auc": 0.9402,
+          "status_avaliação": "AVALIAVEL",
+          "observacoes_amostra": []
+        },
+        {
+          "grupo": "Região Sul (Taquaralto)",
+          "n_registros": 57,
+          "n_positivos_reais": 55,
+          "n_negativos_reais": 2,
+          "n_preditos_positivos": 49,
+          "paridade_demografica": 0.8596,
+          "igualdade_oportunidade_tpr": 0.8909,
+          "taxa_falsos_positivos_fpr": 0.0,
+          "acuracia": 0.8947,
+          "precisao": 1.0,
+          "f1_score": 0.9423,
+          "roc_auc": 0.9636,
+          "status_avaliação": "AVALIAVEL_COM_RESSALVA",
+          "observacoes_amostra": [
+            "poucos negativos reais (n_neg=2 < 5)"
+          ]
+        },
+        {
+          "grupo": "Setor Taquari",
+          "n_registros": 20,
+          "n_positivos_reais": 19,
+          "n_negativos_reais": 1,
+          "n_preditos_positivos": 14,
+          "paridade_demografica": 0.7,
+          "igualdade_oportunidade_tpr": 0.7368,
+          "taxa_falsos_positivos_fpr": 0.0,
+          "acuracia": 0.75,
+          "precisao": 1.0,
+          "f1_score": 0.8485,
+          "roc_auc": 0.8947,
+          "status_avaliação": "AVALIAVEL_COM_RESSALVA",
+          "observacoes_amostra": [
+            "amostra reduzida (n=20 < 30)",
+            "poucos negativos reais (n_neg=1 < 5)"
+          ]
+        }
+      ],
+      "disparidade_paridade_demografica": {
+        "avaliavel": true,
+        "grupo_maior": "Região Sul (Taquaralto)",
+        "valor_maior": 0.8596,
+        "grupo_menor": "Setor Taquari",
+        "valor_menor": 0.7,
+        "diferenca_absoluta": 0.1596,
+        "razao_min_max": 0.8143
+      },
+      "disparidade_igualdade_oportunidade": {
+        "avaliavel": true,
+        "grupo_maior": "Região Sul (Taquaralto)",
+        "valor_maior": 0.8909,
+        "grupo_menor": "Setor Taquari",
+        "valor_menor": 0.7368,
+        "diferenca_absoluta": 0.1541,
+        "razao_min_max": 0.827
+      }
+    },
+    "bairro_setor": {
+      "atributo_sensivel": "bairro_setor",
+      "total_registros": 359,
+      "grupos": [
+        {
+          "grupo": "Belo Horizonte / Taquaralto",
+          "n_registros": 27,
+          "n_positivos_reais": 25,
+          "n_negativos_reais": 2,
+          "n_preditos_positivos": 22,
+          "paridade_demografica": 0.8148,
+          "igualdade_oportunidade_tpr": 0.88,
+          "taxa_falsos_positivos_fpr": 0.0,
+          "acuracia": 0.8889,
+          "precisao": 1.0,
+          "f1_score": 0.9362,
+          "roc_auc": 0.94,
+          "status_avaliação": "AVALIAVEL_COM_RESSALVA",
+          "observacoes_amostra": [
+            "amostra reduzida (n=27 < 30)",
+            "poucos negativos reais (n_neg=2 < 5)"
+          ]
+        },
+        {
+          "grupo": "Jardim Aureny I",
+          "n_registros": 21,
+          "n_positivos_reais": 20,
+          "n_negativos_reais": 1,
+          "n_preditos_positivos": 18,
+          "paridade_demografica": 0.8571,
+          "igualdade_oportunidade_tpr": 0.9,
+          "taxa_falsos_positivos_fpr": 0.0,
+          "acuracia": 0.9048,
+          "precisao": 1.0,
+          "f1_score": 0.9474,
+          "roc_auc": 1.0,
+          "status_avaliação": "AVALIAVEL_COM_RESSALVA",
+          "observacoes_amostra": [
+            "amostra reduzida (n=21 < 30)",
+            "poucos negativos reais (n_neg=1 < 5)"
+          ]
+        },
+        {
+          "grupo": "Jardim Aureny III",
+          "n_registros": 19,
+          "n_positivos_reais": 16,
+          "n_negativos_reais": 3,
+          "n_preditos_positivos": 15,
+          "paridade_demografica": 0.7895,
+          "igualdade_oportunidade_tpr": 0.9375,
+          "taxa_falsos_positivos_fpr": 0.0,
+          "acuracia": 0.9474,
+          "precisao": 1.0,
+          "f1_score": 0.9677,
+          "roc_auc": 0.9792,
+          "status_avaliação": "AVALIAVEL_COM_RESSALVA",
+          "observacoes_amostra": [
+            "amostra reduzida (n=19 < 30)",
+            "poucos negativos reais (n_neg=3 < 5)"
+          ]
+        },
+        {
+          "grupo": "Jardim Aureny IV",
+          "n_registros": 20,
+          "n_positivos_reais": 19,
+          "n_negativos_reais": 1,
+          "n_preditos_positivos": 15,
+          "paridade_demografica": 0.75,
+          "igualdade_oportunidade_tpr": 0.7895,
+          "taxa_falsos_positivos_fpr": 0.0,
+          "acuracia": 0.8,
+          "precisao": 1.0,
+          "f1_score": 0.8824,
+          "roc_auc": 0.7895,
+          "status_avaliação": "AVALIAVEL_COM_RESSALVA",
+          "observacoes_amostra": [
+            "amostra reduzida (n=20 < 30)",
+            "poucos negativos reais (n_neg=1 < 5)"
+          ]
+        },
+        {
+          "grupo": "Jardim Taquari",
+          "n_registros": 20,
+          "n_positivos_reais": 19,
+          "n_negativos_reais": 1,
+          "n_preditos_positivos": 14,
+          "paridade_demografica": 0.7,
+          "igualdade_oportunidade_tpr": 0.7368,
+          "taxa_falsos_positivos_fpr": 0.0,
+          "acuracia": 0.75,
+          "precisao": 1.0,
+          "f1_score": 0.8485,
+          "roc_auc": 0.8947,
+          "status_avaliação": "AVALIAVEL_COM_RESSALVA",
+          "observacoes_amostra": [
+            "amostra reduzida (n=20 < 30)",
+            "poucos negativos reais (n_neg=1 < 5)"
+          ]
+        },
+        {
+          "grupo": "Plano Diretor Norte (104 Norte)",
+          "n_registros": 21,
+          "n_positivos_reais": 20,
+          "n_negativos_reais": 1,
+          "n_preditos_positivos": 19,
+          "paridade_demografica": 0.9048,
+          "igualdade_oportunidade_tpr": 0.95,
+          "taxa_falsos_positivos_fpr": 0.0,
+          "acuracia": 0.9524,
+          "precisao": 1.0,
+          "f1_score": 0.9744,
+          "roc_auc": 0.95,
+          "status_avaliação": "AVALIAVEL_COM_RESSALVA",
+          "observacoes_amostra": [
+            "amostra reduzida (n=21 < 30)",
+            "poucos negativos reais (n_neg=1 < 5)"
+          ]
+        },
+        {
+          "grupo": "Plano Diretor Norte (303 Norte)",
+          "n_registros": 27,
+          "n_positivos_reais": 24,
+          "n_negativos_reais": 3,
+          "n_preditos_positivos": 18,
+          "paridade_demografica": 0.6667,
+          "igualdade_oportunidade_tpr": 0.75,
+          "taxa_falsos_positivos_fpr": 0.0,
+          "acuracia": 0.7778,
+          "precisao": 1.0,
+          "f1_score": 0.8571,
+          "roc_auc": 0.8472,
+          "status_avaliação": "AVALIAVEL_COM_RESSALVA",
+          "observacoes_amostra": [
+            "amostra reduzida (n=27 < 30)",
+            "poucos negativos reais (n_neg=3 < 5)"
+          ]
+        },
+        {
+          "grupo": "Plano Diretor Norte (603 Norte)",
+          "n_registros": 33,
+          "n_positivos_reais": 30,
+          "n_negativos_reais": 3,
+          "n_preditos_positivos": 23,
+          "paridade_demografica": 0.697,
+          "igualdade_oportunidade_tpr": 0.7667,
+          "taxa_falsos_positivos_fpr": 0.0,
+          "acuracia": 0.7879,
+          "precisao": 1.0,
+          "f1_score": 0.8679,
+          "roc_auc": 0.9333,
+          "status_avaliação": "AVALIAVEL_COM_RESSALVA",
+          "observacoes_amostra": [
+            "poucos negativos reais (n_neg=3 < 5)"
+          ]
+        },
+        {
+          "grupo": "Plano Diretor Sul (104 Sul)",
+          "n_registros": 24,
+          "n_positivos_reais": 24,
+          "n_negativos_reais": 0,
+          "n_preditos_positivos": 22,
+          "paridade_demografica": 0.9167,
+          "igualdade_oportunidade_tpr": 0.9167,
+          "taxa_falsos_positivos_fpr": null,
+          "acuracia": 0.9167,
+          "precisao": 1.0,
+          "f1_score": 0.9565,
+          "roc_auc": null,
+          "status_avaliação": "AVALIAVEL_COM_RESSALVA",
+          "observacoes_amostra": [
+            "amostra reduzida (n=24 < 30)",
+            "sem casos negativos reais (FPR e ROC-AUC não avaliáveis)"
+          ]
+        },
+        {
+          "grupo": "Plano Diretor Sul (1104 Sul)",
+          "n_registros": 31,
+          "n_positivos_reais": 31,
+          "n_negativos_reais": 0,
+          "n_preditos_positivos": 28,
+          "paridade_demografica": 0.9032,
+          "igualdade_oportunidade_tpr": 0.9032,
+          "taxa_falsos_positivos_fpr": null,
+          "acuracia": 0.9032,
+          "precisao": 1.0,
+          "f1_score": 0.9492,
+          "roc_auc": null,
+          "status_avaliação": "AVALIAVEL_COM_RESSALVA",
+          "observacoes_amostra": [
+            "sem casos negativos reais (FPR e ROC-AUC não avaliáveis)"
+          ]
+        },
+        {
+          "grupo": "Plano Diretor Sul (208 Sul)",
+          "n_registros": 28,
+          "n_positivos_reais": 28,
+          "n_negativos_reais": 0,
+          "n_preditos_positivos": 27,
+          "paridade_demografica": 0.9643,
+          "igualdade_oportunidade_tpr": 0.9643,
+          "taxa_falsos_positivos_fpr": null,
+          "acuracia": 0.9643,
+          "precisao": 1.0,
+          "f1_score": 0.9818,
+          "roc_auc": null,
+          "status_avaliação": "AVALIAVEL_COM_RESSALVA",
+          "observacoes_amostra": [
+            "amostra reduzida (n=28 < 30)",
+            "sem casos negativos reais (FPR e ROC-AUC não avaliáveis)"
+          ]
+        },
+        {
+          "grupo": "Plano Diretor Sul (704 Sul)",
+          "n_registros": 29,
+          "n_positivos_reais": 24,
+          "n_negativos_reais": 5,
+          "n_preditos_positivos": 19,
+          "paridade_demografica": 0.6552,
+          "igualdade_oportunidade_tpr": 0.7083,
+          "taxa_falsos_positivos_fpr": 0.4,
+          "acuracia": 0.6897,
+          "precisao": 0.8947,
+          "f1_score": 0.7907,
+          "roc_auc": 0.8583,
+          "status_avaliação": "AVALIAVEL_COM_RESSALVA",
+          "observacoes_amostra": [
+            "amostra reduzida (n=29 < 30)"
+          ]
+        },
+        {
+          "grupo": "Taquaralto Centro",
+          "n_registros": 30,
+          "n_positivos_reais": 30,
+          "n_negativos_reais": 0,
+          "n_preditos_positivos": 27,
+          "paridade_demografica": 0.9,
+          "igualdade_oportunidade_tpr": 0.9,
+          "taxa_falsos_positivos_fpr": null,
+          "acuracia": 0.9,
+          "precisao": 1.0,
+          "f1_score": 0.9474,
+          "roc_auc": null,
+          "status_avaliação": "AVALIAVEL_COM_RESSALVA",
+          "observacoes_amostra": [
+            "sem casos negativos reais (FPR e ROC-AUC não avaliáveis)"
+          ]
+        },
+        {
+          "grupo": "Taquaruçu",
+          "n_registros": 29,
+          "n_positivos_reais": 25,
+          "n_negativos_reais": 4,
+          "n_preditos_positivos": 22,
+          "paridade_demografica": 0.7586,
+          "igualdade_oportunidade_tpr": 0.84,
+          "taxa_falsos_positivos_fpr": 0.25,
+          "acuracia": 0.8276,
+          "precisao": 0.9545,
+          "f1_score": 0.8936,
+          "roc_auc": 0.82,
+          "status_avaliação": "AVALIAVEL_COM_RESSALVA",
+          "observacoes_amostra": [
+            "amostra reduzida (n=29 < 30)",
+            "poucos negativos reais (n_neg=4 < 5)"
+          ]
+        }
+      ],
+      "disparidade_paridade_demografica": {
+        "avaliavel": true,
+        "grupo_maior": "Plano Diretor Sul (208 Sul)",
+        "valor_maior": 0.9643,
+        "grupo_menor": "Plano Diretor Sul (704 Sul)",
+        "valor_menor": 0.6552,
+        "diferenca_absoluta": 0.3091,
+        "razao_min_max": 0.6795
+      },
+      "disparidade_igualdade_oportunidade": {
+        "avaliavel": true,
+        "grupo_maior": "Plano Diretor Sul (208 Sul)",
+        "valor_maior": 0.9643,
+        "grupo_menor": "Plano Diretor Sul (704 Sul)",
+        "valor_menor": 0.7083,
+        "diferenca_absoluta": 0.256,
+        "razao_min_max": 0.7345
+      }
+    },
+    "tipo_pessoa": {
+      "atributo_sensivel": "tipo_pessoa",
+      "total_registros": 359,
+      "grupos": [
+        {
+          "grupo": "Pessoa Física (PF)",
+          "n_registros": 271,
+          "n_positivos_reais": 260,
+          "n_negativos_reais": 11,
+          "n_preditos_positivos": 235,
+          "paridade_demografica": 0.8672,
+          "igualdade_oportunidade_tpr": 0.9,
+          "taxa_falsos_positivos_fpr": 0.0909,
+          "acuracia": 0.9004,
+          "precisao": 0.9957,
+          "f1_score": 0.9455,
+          "roc_auc": 0.9175,
+          "status_avaliação": "AVALIAVEL",
+          "observacoes_amostra": []
+        },
+        {
+          "grupo": "Pessoa Jurídica (PJ)",
+          "n_registros": 88,
+          "n_positivos_reais": 75,
+          "n_negativos_reais": 13,
+          "n_preditos_positivos": 54,
+          "paridade_demografica": 0.6136,
+          "igualdade_oportunidade_tpr": 0.6933,
+          "taxa_falsos_positivos_fpr": 0.1538,
+          "acuracia": 0.7159,
+          "precisao": 0.963,
+          "f1_score": 0.8062,
+          "roc_auc": 0.8697,
+          "status_avaliação": "AVALIAVEL",
+          "observacoes_amostra": []
+        }
+      ],
+      "disparidade_paridade_demografica": {
+        "avaliavel": true,
+        "grupo_maior": "Pessoa Física (PF)",
+        "valor_maior": 0.8672,
+        "grupo_menor": "Pessoa Jurídica (PJ)",
+        "valor_menor": 0.6136,
+        "diferenca_absoluta": 0.2536,
+        "razao_min_max": 0.7076
+      },
+      "disparidade_igualdade_oportunidade": {
+        "avaliavel": true,
+        "grupo_maior": "Pessoa Física (PF)",
+        "valor_maior": 0.9,
+        "grupo_menor": "Pessoa Jurídica (PJ)",
+        "valor_menor": 0.6933,
+        "diferenca_absoluta": 0.2067,
+        "razao_min_max": 0.7703
+      }
+    }
+  },
+  "fairness_sensibilidade_2023_2024": {
+    "faixa_renda": {
+      "atributo_sensivel": "faixa_renda",
+      "total_registros": 869,
+      "grupos": [
+        {
+          "grupo": "2 a 5 SM",
+          "n_registros": 344,
+          "n_positivos_reais": 311,
+          "n_negativos_reais": 33,
+          "n_preditos_positivos": 269,
+          "paridade_demografica": 0.782,
+          "igualdade_oportunidade_tpr": 0.8489,
+          "taxa_falsos_positivos_fpr": 0.1515,
+          "acuracia": 0.8488,
+          "precisao": 0.9814,
+          "f1_score": 0.9103,
+          "roc_auc": 0.9299,
+          "status_avaliação": "AVALIAVEL",
+          "observacoes_amostra": []
+        },
+        {
+          "grupo": "5 a 10 SM",
+          "n_registros": 231,
+          "n_positivos_reais": 209,
+          "n_negativos_reais": 22,
+          "n_preditos_positivos": 182,
+          "paridade_demografica": 0.7879,
+          "igualdade_oportunidade_tpr": 0.8373,
+          "taxa_falsos_positivos_fpr": 0.3182,
+          "acuracia": 0.8225,
+          "precisao": 0.9615,
+          "f1_score": 0.8951,
+          "roc_auc": 0.8963,
+          "status_avaliação": "AVALIAVEL",
+          "observacoes_amostra": []
+        },
+        {
+          "grupo": "Acima de 10 SM",
+          "n_registros": 83,
+          "n_positivos_reais": 78,
+          "n_negativos_reais": 5,
+          "n_preditos_positivos": 75,
+          "paridade_demografica": 0.9036,
+          "igualdade_oportunidade_tpr": 0.9487,
+          "taxa_falsos_positivos_fpr": 0.2,
+          "acuracia": 0.9398,
+          "precisao": 0.9867,
+          "f1_score": 0.9673,
+          "roc_auc": 0.9718,
+          "status_avaliação": "AVALIAVEL",
+          "observacoes_amostra": []
+        },
+        {
+          "grupo": "Até 2 SM",
+          "n_registros": 211,
+          "n_positivos_reais": 151,
+          "n_negativos_reais": 60,
+          "n_preditos_positivos": 113,
+          "paridade_demografica": 0.5355,
+          "igualdade_oportunidade_tpr": 0.6821,
+          "taxa_falsos_positivos_fpr": 0.1667,
+          "acuracia": 0.7251,
+          "precisao": 0.9115,
+          "f1_score": 0.7803,
+          "roc_auc": 0.851,
+          "status_avaliação": "AVALIAVEL",
+          "observacoes_amostra": []
+        }
+      ],
+      "disparidade_paridade_demografica": {
+        "avaliavel": true,
+        "grupo_maior": "Acima de 10 SM",
+        "valor_maior": 0.9036,
+        "grupo_menor": "Até 2 SM",
+        "valor_menor": 0.5355,
+        "diferenca_absoluta": 0.3681,
+        "razao_min_max": 0.5926
+      },
+      "disparidade_igualdade_oportunidade": {
+        "avaliavel": true,
+        "grupo_maior": "Acima de 10 SM",
+        "valor_maior": 0.9487,
+        "grupo_menor": "Até 2 SM",
+        "valor_menor": 0.6821,
+        "diferenca_absoluta": 0.2666,
+        "razao_min_max": 0.719
+      }
+    },
+    "regiao": {
+      "atributo_sensivel": "regiao",
+      "total_registros": 869,
+      "grupos": [
+        {
+          "grupo": "Distrito de Taquaruçu",
+          "n_registros": 68,
+          "n_positivos_reais": 58,
+          "n_negativos_reais": 10,
+          "n_preditos_positivos": 54,
+          "paridade_demografica": 0.7941,
+          "igualdade_oportunidade_tpr": 0.8793,
+          "taxa_falsos_positivos_fpr": 0.3,
+          "acuracia": 0.8529,
+          "precisao": 0.9444,
+          "f1_score": 0.9107,
+          "roc_auc": 0.8707,
+          "status_avaliação": "AVALIAVEL",
+          "observacoes_amostra": []
+        },
+        {
+          "grupo": "Jardins Aureny",
+          "n_registros": 151,
+          "n_positivos_reais": 129,
+          "n_negativos_reais": 22,
+          "n_preditos_positivos": 110,
+          "paridade_demografica": 0.7285,
+          "igualdade_oportunidade_tpr": 0.8295,
+          "taxa_falsos_positivos_fpr": 0.1364,
+          "acuracia": 0.8344,
+          "precisao": 0.9727,
+          "f1_score": 0.8954,
+          "roc_auc": 0.9038,
+          "status_avaliação": "AVALIAVEL",
+          "observacoes_amostra": []
+        },
+        {
+          "grupo": "Plano Diretor Norte",
+          "n_registros": 179,
+          "n_positivos_reais": 159,
+          "n_negativos_reais": 20,
+          "n_preditos_positivos": 132,
+          "paridade_demografica": 0.7374,
+          "igualdade_oportunidade_tpr": 0.8302,
+          "taxa_falsos_positivos_fpr": 0.0,
+          "acuracia": 0.8492,
+          "precisao": 1.0,
+          "f1_score": 0.9072,
+          "roc_auc": 0.9346,
+          "status_avaliação": "AVALIAVEL",
+          "observacoes_amostra": []
+        },
+        {
+          "grupo": "Plano Diretor Sul",
+          "n_registros": 264,
+          "n_positivos_reais": 232,
+          "n_negativos_reais": 32,
+          "n_preditos_positivos": 205,
+          "paridade_demografica": 0.7765,
+          "igualdade_oportunidade_tpr": 0.8448,
+          "taxa_falsos_positivos_fpr": 0.2812,
+          "acuracia": 0.8295,
+          "precisao": 0.9561,
+          "f1_score": 0.897,
+          "roc_auc": 0.9177,
+          "status_avaliação": "AVALIAVEL",
+          "observacoes_amostra": []
+        },
+        {
+          "grupo": "Região Sul (Taquaralto)",
+          "n_registros": 148,
+          "n_positivos_reais": 125,
+          "n_negativos_reais": 23,
+          "n_preditos_positivos": 105,
+          "paridade_demografica": 0.7095,
+          "igualdade_oportunidade_tpr": 0.8,
+          "taxa_falsos_positivos_fpr": 0.2174,
+          "acuracia": 0.7973,
+          "precisao": 0.9524,
+          "f1_score": 0.8696,
+          "roc_auc": 0.9064,
+          "status_avaliação": "AVALIAVEL",
+          "observacoes_amostra": []
+        },
+        {
+          "grupo": "Setor Taquari",
+          "n_registros": 59,
+          "n_positivos_reais": 46,
+          "n_negativos_reais": 13,
+          "n_preditos_positivos": 33,
+          "paridade_demografica": 0.5593,
+          "igualdade_oportunidade_tpr": 0.6522,
+          "taxa_falsos_positivos_fpr": 0.2308,
+          "acuracia": 0.678,
+          "precisao": 0.9091,
+          "f1_score": 0.7595,
+          "roc_auc": 0.8679,
+          "status_avaliação": "AVALIAVEL",
+          "observacoes_amostra": []
+        }
+      ],
+      "disparidade_paridade_demografica": {
+        "avaliavel": true,
+        "grupo_maior": "Distrito de Taquaruçu",
+        "valor_maior": 0.7941,
+        "grupo_menor": "Setor Taquari",
+        "valor_menor": 0.5593,
+        "diferenca_absoluta": 0.2348,
+        "razao_min_max": 0.7043
+      },
+      "disparidade_igualdade_oportunidade": {
+        "avaliavel": true,
+        "grupo_maior": "Distrito de Taquaruçu",
+        "valor_maior": 0.8793,
+        "grupo_menor": "Setor Taquari",
+        "valor_menor": 0.6522,
+        "diferenca_absoluta": 0.2271,
+        "razao_min_max": 0.7417
+      }
+    }
+  },
+  "explicabilidade_global": {
+    "ranking_mdi_por_atributo": [
+      {
+        "atributo": "possui_bens",
+        "importancia_mdi": 0.1554
+      },
+      {
+        "atributo": "tempo_inscricao_meses",
+        "importancia_mdi": 0.13
+      },
+      {
+        "atributo": "valor_total_divida",
+        "importancia_mdi": 0.1121
+      },
+      {
+        "atributo": "juros_multas",
+        "importancia_mdi": 0.1097
+      },
+      {
+        "atributo": "valor_principal",
+        "importancia_mdi": 0.1078
+      },
+      {
+        "atributo": "contato_atualizado",
+        "importancia_mdi": 0.1001
+      },
+      {
+        "atributo": "faixa_renda",
+        "importancia_mdi": 0.0848
+      },
+      {
+        "atributo": "historico_parcelamentos",
+        "importancia_mdi": 0.0489
+      },
+      {
+        "atributo": "execucao_ajuizada",
+        "importancia_mdi": 0.044
+      },
+      {
+        "atributo": "regiao",
+        "importancia_mdi": 0.0383
+      },
+      {
+        "atributo": "tributo",
+        "importancia_mdi": 0.0317
+      },
+      {
+        "atributo": "quantidade_debitos",
+        "importancia_mdi": 0.0235
+      },
+      {
+        "atributo": "tipo_pessoa",
+        "importancia_mdi": 0.0137
+      }
+    ],
+    "top_15_features_codificadas_mdi": [
+      {
+        "feature_codificada": "num__tempo_inscricao_meses",
+        "atributo_original": "tempo_inscricao_meses",
+        "importancia_mdi": 0.130044
+      },
+      {
+        "feature_codificada": "num__valor_total_divida",
+        "atributo_original": "valor_total_divida",
+        "importancia_mdi": 0.11208
+      },
+      {
+        "feature_codificada": "num__juros_multas",
+        "atributo_original": "juros_multas",
+        "importancia_mdi": 0.109691
+      },
+      {
+        "feature_codificada": "num__valor_principal",
+        "atributo_original": "valor_principal",
+        "importancia_mdi": 0.10781
+      },
+      {
+        "feature_codificada": "cat__possui_bens_Sim",
+        "atributo_original": "possui_bens",
+        "importancia_mdi": 0.079369
+      },
+      {
+        "feature_codificada": "cat__possui_bens_Não",
+        "atributo_original": "possui_bens",
+        "importancia_mdi": 0.076074
+      },
+      {
+        "feature_codificada": "cat__contato_atualizado_Sim",
+        "atributo_original": "contato_atualizado",
+        "importancia_mdi": 0.052228
+      },
+      {
+        "feature_codificada": "num__historico_parcelamentos",
+        "atributo_original": "historico_parcelamentos",
+        "importancia_mdi": 0.04894
+      },
+      {
+        "feature_codificada": "cat__contato_atualizado_Não",
+        "atributo_original": "contato_atualizado",
+        "importancia_mdi": 0.04784
+      },
+      {
+        "feature_codificada": "cat__faixa_renda_Até 2 SM",
+        "atributo_original": "faixa_renda",
+        "importancia_mdi": 0.042989
+      },
+      {
+        "feature_codificada": "num__quantidade_debitos",
+        "atributo_original": "quantidade_debitos",
+        "importancia_mdi": 0.023523
+      },
+      {
+        "feature_codificada": "cat__execucao_ajuizada_Não",
+        "atributo_original": "execucao_ajuizada",
+        "importancia_mdi": 0.02295
+      },
+      {
+        "feature_codificada": "cat__faixa_renda_Acima de 10 SM",
+        "atributo_original": "faixa_renda",
+        "importancia_mdi": 0.021531
+      },
+      {
+        "feature_codificada": "cat__execucao_ajuizada_Sim",
+        "atributo_original": "execucao_ajuizada",
+        "importancia_mdi": 0.021022
+      },
+      {
+        "feature_codificada": "cat__faixa_renda_2 a 5 SM",
+        "atributo_original": "faixa_renda",
+        "importancia_mdi": 0.013071
+      }
+    ],
+    "permutation_importance_teste": [
+      {
+        "atributo": "faixa_renda",
+        "importancia_media_permutacao": 0.0957,
+        "desvio_padrao": 0.0174
+      },
+      {
+        "atributo": "contato_atualizado",
+        "importancia_media_permutacao": 0.0851,
+        "desvio_padrao": 0.0169
+      },
+      {
+        "atributo": "possui_bens",
+        "importancia_media_permutacao": 0.0547,
+        "desvio_padrao": 0.027
+      },
+      {
+        "atributo": "tipo_pessoa",
+        "importancia_media_permutacao": 0.0097,
+        "desvio_padrao": 0.004
+      },
+      {
+        "atributo": "historico_parcelamentos",
+        "importancia_media_permutacao": 0.0076,
+        "desvio_padrao": 0.0045
+      },
+      {
+        "atributo": "juros_multas",
+        "importancia_media_permutacao": 0.0057,
+        "desvio_padrao": 0.007
+      },
+      {
+        "atributo": "valor_total_divida",
+        "importancia_media_permutacao": 0.003,
+        "desvio_padrao": 0.0045
+      },
+      {
+        "atributo": "tributo",
+        "importancia_media_permutacao": 0.002,
+        "desvio_padrao": 0.0026
+      },
+      {
+        "atributo": "execucao_ajuizada",
+        "importancia_media_permutacao": 0.0016,
+        "desvio_padrao": 0.0036
+      },
+      {
+        "atributo": "quantidade_debitos",
+        "importancia_media_permutacao": 0.0004,
+        "desvio_padrao": 0.0027
+      },
+      {
+        "atributo": "tempo_inscricao_meses",
+        "importancia_media_permutacao": 0.0,
+        "desvio_padrao": 0.0
+      },
+      {
+        "atributo": "regiao",
+        "importancia_media_permutacao": -0.0009,
+        "desvio_padrao": 0.0026
+      },
+      {
+        "atributo": "valor_principal",
+        "importancia_media_permutacao": -0.0028,
+        "desvio_padrao": 0.005
+      }
+    ]
+  },
+  "exemplos_explicabilidade_local": [
+    {
+      "rotulo": "caso_alta_propensao",
+      "id_sintetico": "SEFIN-PMW-100801",
+      "tributo": "IPTU",
+      "regiao": "Jardins Aureny",
+      "faixa_renda": "2 a 5 SM",
+      "target_real": 1,
+      "explicacao": {
+        "probabilidade_recuperacao_predita": 0.9964,
+        "classe_predita": 1,
+        "probabilidade_base_treino": 0.5353,
+        "erro_reconstrucao_aditiva": 0.0,
+        "contribuicoes_por_atributo": [
+          {
+            "atributo": "possui_bens",
+            "valor_observado": "Sim",
+            "contribuicao_probabilidade": 0.1541,
+            "contribuicao_percentual_pp": 15.41,
+            "direcao": "favoravel"
+          },
+          {
+            "atributo": "juros_multas",
+            "valor_observado": 392.68,
+            "contribuicao_probabilidade": 0.0644,
+            "contribuicao_percentual_pp": 6.44,
+            "direcao": "favoravel"
+          },
+          {
+            "atributo": "valor_principal",
+            "valor_observado": 1487.42,
+            "contribuicao_probabilidade": 0.0523,
+            "contribuicao_percentual_pp": 5.23,
+            "direcao": "favoravel"
+          },
+          {
+            "atributo": "valor_total_divida",
+            "valor_observado": 1880.1,
+            "contribuicao_probabilidade": 0.0518,
+            "contribuicao_percentual_pp": 5.18,
+            "direcao": "favoravel"
+          },
+          {
+            "atributo": "contato_atualizado",
+            "valor_observado": "Sim",
+            "contribuicao_probabilidade": 0.0439,
+            "contribuicao_percentual_pp": 4.39,
+            "direcao": "favoravel"
+          },
+          {
+            "atributo": "tempo_inscricao_meses",
+            "valor_observado": 33.0,
+            "contribuicao_probabilidade": 0.0365,
+            "contribuicao_percentual_pp": 3.65,
+            "direcao": "favoravel"
+          },
+          {
+            "atributo": "execucao_ajuizada",
+            "valor_observado": "Não",
+            "contribuicao_probabilidade": 0.0207,
+            "contribuicao_percentual_pp": 2.07,
+            "direcao": "favoravel"
+          },
+          {
+            "atributo": "historico_parcelamentos",
+            "valor_observado": 1.0,
+            "contribuicao_probabilidade": 0.0164,
+            "contribuicao_percentual_pp": 1.64,
+            "direcao": "favoravel"
+          },
+          {
+            "atributo": "faixa_renda",
+            "valor_observado": "2 a 5 SM",
+            "contribuicao_probabilidade": 0.0135,
+            "contribuicao_percentual_pp": 1.35,
+            "direcao": "favoravel"
+          },
+          {
+            "atributo": "tributo",
+            "valor_observado": "IPTU",
+            "contribuicao_probabilidade": 0.0071,
+            "contribuicao_percentual_pp": 0.71,
+            "direcao": "favoravel"
+          },
+          {
+            "atributo": "regiao",
+            "valor_observado": "Jardins Aureny",
+            "contribuicao_probabilidade": -0.0058,
+            "contribuicao_percentual_pp": -0.58,
+            "direcao": "desfavoravel"
+          },
+          {
+            "atributo": "quantidade_debitos",
+            "valor_observado": 2.0,
+            "contribuicao_probabilidade": 0.0055,
+            "contribuicao_percentual_pp": 0.55,
+            "direcao": "favoravel"
+          },
+          {
+            "atributo": "tipo_pessoa",
+            "valor_observado": "Pessoa Física (PF)",
+            "contribuicao_probabilidade": 0.0008,
+            "contribuicao_percentual_pp": 0.08,
+            "direcao": "favoravel"
+          }
+        ],
+        "texto_explicacao_leigo": "A probabilidade estimada de recuperação em até 12 meses é de 99.6% (partindo de uma taxa base média de 53.5% na amostra de treinamento). Fatores que aumentaram a estimativa: possui_bens=Sim (+15.4 p.p.); juros_multas=392.68 (+6.4 p.p.); valor_principal=1487.42 (+5.2 p.p.). Fatores que reduziram a estimativa: regiao=Jardins Aureny (-0.6 p.p.). Nota: Esta explicação apoia a análise humana e pode ser contestada mediante revisão cadastral na SEFIN Palmas."
+      }
+    },
+    {
+      "rotulo": "caso_baixa_propensao",
+      "id_sintetico": "SEFIN-PMW-101456",
+      "tributo": "ITBI",
+      "regiao": "Plano Diretor Norte",
+      "faixa_renda": "2 a 5 SM",
+      "target_real": 1,
+      "explicacao": {
+        "probabilidade_recuperacao_predita": 0.1785,
+        "classe_predita": 0,
+        "probabilidade_base_treino": 0.5353,
+        "erro_reconstrucao_aditiva": 0.0,
+        "contribuicoes_por_atributo": [
+          {
+            "atributo": "juros_multas",
+            "valor_observado": 34134.76,
+            "contribuicao_probabilidade": -0.183,
+            "contribuicao_percentual_pp": -18.3,
+            "direcao": "desfavoravel"
+          },
+          {
+            "atributo": "valor_total_divida",
+            "valor_observado": 159630.21,
+            "contribuicao_probabilidade": -0.1589,
+            "contribuicao_percentual_pp": -15.89,
+            "direcao": "desfavoravel"
+          },
+          {
+            "atributo": "valor_principal",
+            "valor_observado": 125495.45,
+            "contribuicao_probabilidade": -0.1288,
+            "contribuicao_percentual_pp": -12.88,
+            "direcao": "desfavoravel"
+          },
+          {
+            "atributo": "tempo_inscricao_meses",
+            "valor_observado": 34.0,
+            "contribuicao_probabilidade": 0.1038,
+            "contribuicao_percentual_pp": 10.38,
+            "direcao": "favoravel"
+          },
+          {
+            "atributo": "possui_bens",
+            "valor_observado": "Não",
+            "contribuicao_probabilidade": -0.0944,
+            "contribuicao_percentual_pp": -9.44,
+            "direcao": "desfavoravel"
+          },
+          {
+            "atributo": "contato_atualizado",
+            "valor_observado": "Sim",
+            "contribuicao_probabilidade": 0.0771,
+            "contribuicao_percentual_pp": 7.71,
+            "direcao": "favoravel"
+          },
+          {
+            "atributo": "execucao_ajuizada",
+            "valor_observado": "Não",
+            "contribuicao_probabilidade": 0.0668,
+            "contribuicao_percentual_pp": 6.68,
+            "direcao": "favoravel"
+          },
+          {
+            "atributo": "historico_parcelamentos",
+            "valor_observado": 0.0,
+            "contribuicao_probabilidade": -0.0519,
+            "contribuicao_percentual_pp": -5.19,
+            "direcao": "desfavoravel"
+          },
+          {
+            "atributo": "faixa_renda",
+            "valor_observado": "2 a 5 SM",
+            "contribuicao_probabilidade": 0.0358,
+            "contribuicao_percentual_pp": 3.58,
+            "direcao": "favoravel"
+          },
+          {
+            "atributo": "tipo_pessoa",
+            "valor_observado": "Pessoa Jurídica (PJ)",
+            "contribuicao_probabilidade": -0.0098,
+            "contribuicao_percentual_pp": -0.98,
+            "direcao": "desfavoravel"
+          },
+          {
+            "atributo": "tributo",
+            "valor_observado": "ITBI",
+            "contribuicao_probabilidade": -0.0094,
+            "contribuicao_percentual_pp": -0.94,
+            "direcao": "desfavoravel"
+          },
+          {
+            "atributo": "quantidade_debitos",
+            "valor_observado": 2.0,
+            "contribuicao_probabilidade": -0.0037,
+            "contribuicao_percentual_pp": -0.37,
+            "direcao": "desfavoravel"
+          },
+          {
+            "atributo": "regiao",
+            "valor_observado": "Plano Diretor Norte",
+            "contribuicao_probabilidade": -0.0005,
+            "contribuicao_percentual_pp": -0.05,
+            "direcao": "neutra"
+          }
+        ],
+        "texto_explicacao_leigo": "A probabilidade estimada de recuperação em até 12 meses é de 17.8% (partindo de uma taxa base média de 53.5% na amostra de treinamento). Fatores que aumentaram a estimativa: tempo_inscricao_meses=34.0 (+10.4 p.p.); contato_atualizado=Sim (+7.7 p.p.); execucao_ajuizada=Não (+6.7 p.p.). Fatores que reduziram a estimativa: juros_multas=34134.76 (-18.3 p.p.); valor_total_divida=159630.21 (-15.9 p.p.); valor_principal=125495.45 (-12.9 p.p.). Nota: Esta explicação apoia a análise humana e pode ser contestada mediante revisão cadastral na SEFIN Palmas."
+      }
+    }
+  ]
+}

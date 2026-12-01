@@ -16,6 +16,27 @@ if str(RAIZ) not in sys.path:
     sys.path.insert(0, str(RAIZ))
 
 from src.etl.enriquecimento_ibge import enriquecer_com_ibge
+from src.coleta.coleta_api import anonimizar_cnpj, anonimizar_cpf
+
+
+def _mascarar_cpf_cnpj_lgpd(valor: object) -> object:
+    """Mascara CPF/CNPJ na camada ETL antes de gravar bases limpas/prontas (LGPD)."""
+    if pd.isna(valor):
+        return pd.NA
+    texto = str(valor).strip()
+    if not texto:
+        return pd.NA
+    # Se já estiver mascarado, preserva
+    if "*" in texto:
+        return texto
+    digitos = "".join(ch for ch in texto if ch.isdigit())
+    if not digitos:
+        return pd.NA
+    if len(digitos) >= 12:
+        return anonimizar_cnpj(digitos.zfill(14))
+    if len(digitos) >= 9:
+        return anonimizar_cpf(digitos.zfill(11))
+    return "***"
 
 
 RAIZ = Path(__file__).resolve().parents[2]
@@ -192,6 +213,9 @@ def transformar(
     antes = len(dados)
     dados = dados.drop_duplicates().copy()
     inconsistencias += antes - len(dados)
+
+    # Anonimização LGPD preventiva de CPF/CNPJ antes da persistência em disco
+    dados["cpf_cnpj"] = dados["cpf_cnpj"].apply(_mascarar_cpf_cnpj_lgpd).astype("string")
 
     dados["valor_analise"] = dados["valor_consolidado"].combine_first(
         dados["valor"]

@@ -78,15 +78,17 @@ class TestIntegracaoMVP(unittest.TestCase):
     def test_integracao_fila_heap_maximo_com_dados_inferidos(self):
         """Garante que os resultados inferidos alimentam perfeitamente a FilaCobrancaHeap."""
         df_amostra = self.df_base.head(30).copy()
-        # Força um dos registros a ter isenção de IPTU Social
+        # Marca explicitamente elegibilidade verificada para a amostra e força 1 beneficiário social
+        df_amostra["isencao_iptu_social"] = False
         df_amostra.loc[0, "isencao_iptu_social"] = True
         df_amostra.loc[0, "id_devedor"] = "SEFIN-BENEFICIARIO-SOCIAL"
 
         df_out, _ = self.pipeline.executar_inferencia(df_amostra)
         ranking = self.pipeline.priorizar_fila_cobranca(df_out)
 
-        # O beneficiário social NÃO pode constar na fila de cobrança
+        # O beneficiário social NÃO pode constar na fila de cobrança, mas os 29 elegíveis sim
         ids_cobranca = [item["id_divida"] for item in ranking]
+        self.assertEqual(len(ranking), 29)
         self.assertNotIn("SEFIN-BENEFICIARIO-SOCIAL", ids_cobranca)
 
         # O ranking deve ser estritamente decrescente por score
@@ -118,6 +120,18 @@ class TestIntegracaoMVP(unittest.TestCase):
         # A soma ponderada dos fatores deve ser aproximadamente o score
         soma_fatores = sum(fatores.values())
         self.assertAlmostEqual(res.score, soma_fatores, delta=1.5)
+
+    def test_etl_mascaramento_lgpd_e_base_pronta(self):
+        """Verifica se o ETL mascara CPF/CNPJ e se a base pronta atual não expõe CPFs crus."""
+        from src.etl.etl_sefin import _mascarar_cpf_cnpj_lgpd
+        self.assertEqual(_mascarar_cpf_cnpj_lgpd("11122233300"), "***.***.333-**")
+        self.assertEqual(_mascarar_cpf_cnpj_lgpd("33444555000166"), "33.444.555/****-**")
+
+        base_pronta_path = os.path.join(os.path.dirname(__file__), "..", "data", "pronto", "base_pronta.csv")
+        if os.path.exists(base_pronta_path):
+            df_p = pd.read_csv(base_pronta_path, sep=";", dtype=str)
+            docs = df_p["cpf_cnpj"].dropna()
+            self.assertTrue((docs.str.contains(r"\*", regex=True)).all())
 
 
 if __name__ == "__main__":

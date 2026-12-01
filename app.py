@@ -28,6 +28,8 @@ from src.scoring.recuperabilidade import (
     ScoringRecuperabilidade,
     FaixaRecuperabilidade,
 )
+from src.scoring.protecao_social import StatusProtecaoSocial
+from src.auditoria.fairness_explicabilidade import explicar_predicao_local_rf
 
 # ======================================================================================
 # 1. CONFIGURAÇÃO INICIAL E ESTILIZAÇÃO (LAYOUT WIDE & CSS CORPORATIVO SEFIN)
@@ -252,6 +254,18 @@ def load_metrics_audit():
 
 
 
+def load_fairness_audit():
+    """Carrega os resultados de auditoria de fairness e explicabilidade da Sprint 5."""
+    audit_file = os.path.join(BASE_DIR, "docs", "auditoria_fairness_resultados.json")
+    if os.path.exists(audit_file):
+        try:
+            with open(audit_file, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            return None
+    return None
+
+
 @st.cache_data(show_spinner="Executando pipeline de inferência preditiva e scoring...")
 def run_pipeline_inference(df_input: pd.DataFrame, model_name: str):
     """
@@ -271,15 +285,22 @@ st.sidebar.image(
     width=64
 )
 st.sidebar.markdown("## **SEFIN Palmas**")
-st.sidebar.caption("Inteligência Tributária • Dívida Ativa | Sprint 4 (UFT BIINAR)")
+st.sidebar.caption("Inteligência Tributária • Dívida Ativa | Sprint 5 (UFT BIINAR)")
 
 st.sidebar.markdown("---")
 st.sidebar.subheader("🤖 Modelos Preditivos (/models)")
 
-# Busca automática por modelos disponíveis no diretório /models
+# Busca automática por modelos disponíveis no diretório /models (campeão primeiro)
 available_models = []
 if os.path.exists(MODELS_DIR):
-    available_models = [os.path.basename(p) for p in glob.glob(os.path.join(MODELS_DIR, "*.joblib")) + glob.glob(os.path.join(MODELS_DIR, "*.pkl"))]
+    raw_models = [
+        os.path.basename(p)
+        for p in glob.glob(os.path.join(MODELS_DIR, "*.joblib")) + glob.glob(os.path.join(MODELS_DIR, "*.pkl"))
+    ]
+    available_models = sorted(
+        raw_models,
+        key=lambda nome: (0 if nome == GerenciadorModelos.MODELO_CAMPEAO_DEFAULT else 1, nome),
+    )
 
 model_options = ["Carregar do repositório (/models)", "Fazer Upload de Modelo (.joblib / .pkl)"]
 model_mode = st.sidebar.radio("Origem do Modelo:", model_options, label_visibility="collapsed")
@@ -458,7 +479,7 @@ st.markdown(
             <div>
                 <h1>Secretaria Municipal de Finanças de Palmas — SEFIN</h1>
                 <p>Painel Inteligente de Priorização e Scoring de Recuperabilidade da Dívida Ativa</p>
-                <span class="badge-sprint">Sprint 4 • MVP Operacional de IA (UFT BIINAR)</span>
+                <span class="badge-sprint">Sprint 5 • Governança, Ética e MVP Operacional de IA (UFT BIINAR)</span>
             </div>
             <div style="text-align: right; margin-top: 8px;">
                 <span style="font-size: 0.85rem; color: #bae6fd;">Modelo Ativo no Backend:</span><br>
@@ -552,7 +573,7 @@ tab_ranking, tab_mapa, tab_simulador, tab_governanca = st.tabs([
     "📋 Módulo 1: Ranking de Devedores",
     "🗺️ Módulo 2: Mapa de Calor de Inadimplência",
     "💰 Módulo 3: Projeção de Arrecadação",
-    "🔬 Metodologia & Auditoria Algorítmica"
+    "🛡️ Governança, Fairness & Auditoria (Sprint 5)"
 ])
 
 
@@ -562,10 +583,31 @@ tab_ranking, tab_mapa, tab_simulador, tab_governanca = st.tabs([
 
 with tab_ranking:
     st.subheader("📋 Ranking Estratégico de Recuperabilidade da Dívida")
-    st.caption("Ordenação inteligente baseada em inteligência preditiva para acionamento operacional imediato da fiscalização tributária.")
+    st.caption("Ordenação inteligente com salvaguarda formal do IPTU Social: registros protegidos ou sem verificação cadastral não são encaminhados nem exportados para ações preditivas de cobrança.")
+
+    # Resumo de Governança Social na visão filtrada
+    n_total_f = len(df_filtered)
+    n_elegiveis_f = int(df_filtered.get("elegivel_acao_preditiva", pd.Series([False] * n_total_f)).sum())
+    n_protegidos_f = int((df_filtered.get("status_protecao_social", pd.Series(dtype=str)) == StatusProtecaoSocial.PROTEGIDO_IPTU_SOCIAL.value).sum())
+    n_pendentes_f = int((df_filtered.get("status_protecao_social", pd.Series(dtype=str)) == StatusProtecaoSocial.PENDENTE_VERIFICACAO.value).sum())
+
+    if n_total_f > 0:
+        if n_elegiveis_f == 0:
+            st.warning(
+                f"🛡️ **Salvaguarda Social (Fail-Closed):** Dos **{n_total_f:,}** registros selecionados, "
+                f"**{n_protegidos_f:,}** são protegidos pelo IPTU Social e **{n_pendentes_f:,}** aguardam verificação cadastral de elegibilidade "
+                f"(ex.: base sintética sem confirmação formal de isenção). Nenhum registro sem verificação é exportado para cobrança preditiva.",
+                icon="🛡️",
+            )
+        else:
+            st.info(
+                f"🛡️ **Proteção IPTU Social Ativa:** **{n_elegiveis_f:,}** elegíveis à cobrança preditiva | "
+                f"**{n_protegidos_f:,}** protegidos (IPTU Social) | **{n_pendentes_f:,}** pendentes de verificação.",
+                icon="✅",
+            )
 
     # Filtros e controles rápidos do ranking
-    c_filt1, c_filt2, c_filt3 = st.columns([2, 2, 2])
+    c_filt1, c_filt2, c_filt3, c_filt4 = st.columns([2, 2, 2, 2])
     
     with c_filt1:
         faixas_selecionadas = st.multiselect(
@@ -583,6 +625,17 @@ with tab_ranking:
         )
 
     with c_filt3:
+        visao_protecao = st.selectbox(
+            "Escopo de Governança (Tabela):",
+            options=[
+                "Todos (Modo Auditoria / Preservar Histórico)",
+                "Somente Elegíveis à Cobrança Preditiva",
+                "Somente Protegidos / Pendentes (IPTU Social)",
+            ],
+            help="A exportação de lista de cobrança inclui exclusivamente registros elegíveis verificados."
+        )
+
+    with c_filt4:
         ordem_ranking = st.selectbox(
             "Critério de Ordenação:",
             options=[
@@ -594,21 +647,15 @@ with tab_ranking:
             ]
         )
 
-    # Filtragem interna do Ranking
-    _pipeline_filtro = get_pipeline_inferencia_singleton()
-    if hasattr(_pipeline_filtro, "filtrar_elegiveis_cobranca"):
-        df_rank, df_protegidos_social = _pipeline_filtro.filtrar_elegiveis_cobranca(df_filtered)
-    else:
-        _cols_soc = [c for c in ("isencao_iptu_social", "bloqueio_cobranca_social", "idoso", "aposentado", "pensionista") if c in df_filtered.columns]
-        if _cols_soc:
-            _mask_soc = df_filtered[_cols_soc].fillna(False).astype(bool).any(axis=1)
-            df_rank, df_protegidos_social = df_filtered[~_mask_soc].copy(), df_filtered[_mask_soc].copy()
-        else:
-            df_rank, df_protegidos_social = df_filtered.copy(), df_filtered.iloc[0:0].copy()
-    if len(df_protegidos_social) > 0:
-        st.info(f"🛡️ Proteção IPTU Social ativa: {len(df_protegidos_social)} contribuinte(s) de grupos protegidos (idosos, aposentados, pensionistas e PcD de baixa renda) foram formalmente excluídos da fila e da exportação de cobrança.")
+    # Filtragem interna do Ranking (mantém visão de auditoria configurável sem expor protegidos na exportação)
+    df_rank = df_filtered.copy()
     if faixas_selecionadas:
         df_rank = df_rank[df_rank["faixa_recuperabilidade"].isin(faixas_selecionadas)]
+
+    if visao_protecao == "Somente Elegíveis à Cobrança Preditiva" and "elegivel_acao_preditiva" in df_rank.columns:
+        df_rank = df_rank[df_rank["elegivel_acao_preditiva"] == True]
+    elif visao_protecao == "Somente Protegidos / Pendentes (IPTU Social)" and "elegivel_acao_preditiva" in df_rank.columns:
+        df_rank = df_rank[df_rank["elegivel_acao_preditiva"] == False]
 
     if search_query:
         q = search_query.strip().lower()
@@ -639,26 +686,29 @@ with tab_ranking:
 
     # Exibição do resumo do segmento
     col_c1, col_c2, col_c3, col_c4 = st.columns(4)
-    col_c1.metric("Registros no Ranking", f"{len(df_rank):,}")
-    col_c2.metric("Total Financeiro do Ranking", f"R$ {df_rank['valor_total_divida'].sum():,.2f}")
+    col_c1.metric("Registros na Visão", f"{len(df_rank):,}")
+    col_c2.metric("Total Financeiro na Visão", f"R$ {df_rank['valor_total_divida'].sum():,.2f}")
     col_c3.metric("Score Máximo", f"{df_rank['score_recuperabilidade'].max() if len(df_rank) > 0 else 0:.1f}")
     
-    # Botão de exportação
-    csv_buffer = io.StringIO()
-    df_rank.to_csv(csv_buffer, index=False, encoding="utf-8")
+    # Botão de exportação segura (exclui protegidos e indeterminados via backend)
+    pipeline_export = get_pipeline_inferencia_singleton()
+    csv_cobranca_segura = pipeline_export.exportar_ranking_cobranca_csv(df_rank)
+    df_elegiveis_export, _ = pipeline_export.filtrar_elegiveis_cobranca(df_rank)
     col_c4.download_button(
-        label="📥 Exportar Lista de Cobrança (CSV)",
-        data=csv_buffer.getvalue(),
+        label=f"📥 Exportar Cobrança Segura ({len(df_elegiveis_export)} elegíveis)",
+        data=csv_cobranca_segura,
         file_name="sefin_palmas_cobranca_prioritaria.csv",
         mime="text/csv",
-        use_container_width=True
+        use_container_width=True,
+        disabled=(len(df_elegiveis_export) == 0),
+        help="Exporta apenas contribuintes verificados como não protegidos pelo IPTU Social."
     )
 
     # Configuração de Colunas do Dataframe Dinâmico
     cols_display = [
         "id_devedor", "contribuinte", "documento_mascarado", "numero_cda", "tributo",
         "regiao", "bairro_setor", "tempo_inscricao_meses", "valor_total_divida",
-        "score_recuperabilidade", "faixa_recuperabilidade", "canal_recomendado"
+        "score_recuperabilidade", "faixa_recuperabilidade", "status_protecao_social", "canal_recomendado"
     ]
     cols_display = [c for c in cols_display if c in df_rank.columns]
 
@@ -682,6 +732,7 @@ with tab_ranking:
                 max_value=100
             ),
             "faixa_recuperabilidade": st.column_config.TextColumn("Faixa de Risco", width="small"),
+            "status_protecao_social": st.column_config.TextColumn("Proteção Social (IPTU)", width="medium"),
             "canal_recomendado": st.column_config.TextColumn("Canal de Cobrança Sugerido", width="large")
         },
         use_container_width=True,
@@ -733,8 +784,9 @@ with tab_ranking:
             st.markdown(f"- Bens penhoráveis identificados: **{row_dev.get('possui_bens', 'Não informado')}**")
             st.markdown(f"- Cadastro de contato atualizado: **{row_dev.get('contato_atualizado', 'Sim')}**")
             st.markdown(f"- Ajuizamento de execução fiscal: **{row_dev.get('execucao_ajuizada', 'Não')}**")
+            st.markdown(f"- Status IPTU Social: **{row_dev.get('status_protecao_social', 'PENDENTE_VERIFICACAO')}**")
 
-            # Interpretabilidade Local: Decomposição de Fatores (Hyag - Sprint 4)
+            # Interpretabilidade Local: Decomposição de Fatores e Caminhos das Árvores
             try:
                 scoring_eng = get_pipeline_inferencia_singleton().scoring
                 calc_exp = scoring_eng.calcular_score_individual(
@@ -746,7 +798,8 @@ with tab_ranking:
                     historico_parcelamentos=int(row_dev.get("historico_parcelamentos", 0)),
                     execucao_ajuizada=str(row_dev.get("execucao_ajuizada", "Não")),
                     faixa_renda=str(row_dev.get("faixa_renda", "2 a 5 SM")),
-                    isencao_iptu_social=bool(row_dev.get("isencao_iptu_social", False))
+                    isencao_iptu_social=row_dev.get("isencao_iptu_social", None),
+                    dados_protecao=row_dev.to_dict(),
                 )
                 df_fat = pd.DataFrame([
                     {"Fator": "Modelo IA (50%)", "Pontos": calc_exp.fatores_contribuicao.get("contribuicao_modelo_ia", 0)},
@@ -762,6 +815,10 @@ with tab_ranking:
                 )
                 fig_fat.update_layout(height=180, margin=dict(l=10, r=10, t=25, b=10), showlegend=False)
                 st.plotly_chart(fig_fat, use_container_width=True)
+
+                if active_model is not None and active_model_name == GerenciadorModelos.MODELO_CAMPEAO_DEFAULT:
+                    exp_rf = explicar_predicao_local_rf(active_model, row_dev)
+                    st.caption(f"🔎 **Explicação do Modelo (Art. 20 LGPD):** {exp_rf['texto_explicacao_leigo']}")
             except Exception:
                 pass
     else:
@@ -770,7 +827,7 @@ with tab_ranking:
     # SIMULADOR INDIVIDUAL DE CONTRIBUINTE / DÍVIDA ATIVA (INTERPRETABILIDADE EM TEMPO REAL)
     st.markdown("---")
     with st.expander("🧪 Simulador Individual de Contribuinte / Dívida Ativa (Interpretabilidade em Tempo Real)", expanded=False):
-        st.caption("Simule o cálculo de score e a recomendação operacional para um contribuinte específico preenchendo os atributos fiscais:")
+        st.caption("Simule o cálculo de score, a salvaguarda do IPTU Social e a explicação local para um contribuinte:")
         sim_col1, sim_col2, sim_col3 = st.columns(3)
         with sim_col1:
             sim_tributo = st.selectbox("Tributo:", ["IPTU", "ISSQN", "ITBI", "Taxas de Licenciamento"], key="sim_trib")
@@ -783,10 +840,23 @@ with tab_ranking:
         with sim_col3:
             sim_parc = st.slider("Histórico de Parcelamentos Prévios:", 0, 5, 1, key="sim_prc")
             sim_ajz = st.radio("Execução Fiscal Já Ajuizada?", ["Não", "Sim"], horizontal=True, key="sim_ajz")
-            sim_social = st.checkbox("Beneficiário do IPTU Social (Idoso / Aposentado / Pensionista / PcD Baixa Renda)", value=False, key="sim_soc")
+            sim_social = st.checkbox("Beneficiário do IPTU Social (Declarado)", value=False, key="sim_soc")
+            sim_indet = st.checkbox("Elegibilidade Social Pendente / Indeterminada", value=False, key="sim_indet")
+
+        st.markdown("**Grupos Protegidos do IPTU Social (Exclusão Obrigatória — E3):**")
+        sc1, sc2, sc3, sc4 = st.columns(4)
+        sim_idoso = sc1.checkbox("Idoso", value=False, key="sim_idoso")
+        sim_apos = sc2.checkbox("Aposentado", value=False, key="sim_apos")
+        sim_pens = sc3.checkbox("Pensionista", value=False, key="sim_pens")
+        sim_pcd = sc4.checkbox("PCD Baixa Renda", value=False, key="sim_pcd")
 
         if st.button("🚀 Calcular Score com Explicabilidade", type="primary", use_container_width=True):
             pipeline_ind = get_pipeline_inferencia_singleton()
+            modelo_sim = (
+                active_model_name
+                if (active_model_name and active_model_name != "Nenhum modelo ativo" and os.path.exists(os.path.join(MODELS_DIR, active_model_name)))
+                else GerenciadorModelos.MODELO_CAMPEAO_DEFAULT
+            )
             df_sim_ind = pd.DataFrame([{
                 "tributo": sim_tributo,
                 "tipo_pessoa": "Pessoa Física (PF)",
@@ -801,19 +871,30 @@ with tab_ranking:
                 "contato_atualizado": sim_contato,
                 "faixa_renda": sim_renda,
                 "regiao": "Plano Diretor Sul",
-                "isencao_iptu_social": sim_social
+                "isencao_iptu_social": None if sim_indet else sim_social,
+                "idoso": sim_idoso,
+                "aposentado": sim_apos,
+                "pensionista": sim_pens,
+                "pcd_baixa_renda": sim_pcd,
             }])
-            df_out_sim, _ = pipeline_ind.executar_inferencia(df_sim_ind, active_model_name)
+            df_out_sim, _ = pipeline_ind.executar_inferencia(df_sim_ind, modelo_sim)
             res_row = df_out_sim.iloc[0]
 
             st.divider()
-            r_c1, r_c2, r_c3, r_c4 = st.columns(4)
+            r_c1, r_c2, r_c3, r_c4, r_c5 = st.columns(5)
             r_c1.metric("Score de Recuperabilidade", f"{res_row['score_recuperabilidade']:.1f} / 100")
             r_c2.metric("Faixa de Risco", res_row["faixa_recuperabilidade"])
             r_c3.metric("Prob. de Recuperação P(recup)", f"{res_row['probabilidade_recuperacao']*100:.1f}%")
             r_c4.metric("Prob. Inadimplência P(inad)", f"{res_row['probabilidade_inadimplencia']*100:.1f}%")
+            r_c5.metric("Elegível à Cobrança?", "Não (Protegido/Pendente)" if not res_row["elegivel_acao_preditiva"] else "Sim")
 
-            st.info(f"👉 **Ação Operacional Recomendada SEFIN:** {res_row['canal_recomendado']}")
+            st.info(f"👉 **Ação Operacional Recomendada SEFIN:** {res_row['canal_recomendado']} — {res_row['motivo_protecao_social']}")
+            if active_model is not None and modelo_sim == GerenciadorModelos.MODELO_CAMPEAO_DEFAULT:
+                try:
+                    exp_sim = explicar_predicao_local_rf(active_model, df_sim_ind.iloc[0])
+                    st.caption(f"🔎 **Explicação do Modelo (Art. 20 LGPD):** {exp_sim['texto_explicacao_leigo']}")
+                except Exception:
+                    pass
 
 
 # ======================================================================================
@@ -1163,18 +1244,18 @@ with tab_simulador:
 
 
 # ======================================================================================
-# MÓDULO 4: METODOLOGIA, AUDITORIA ALGORÍTMICA & CONFORMIDADE LGPD (SPRINT 4)
+# MÓDULO 4: GOVERNANÇA, FAIRNESS, EXPLICAÇÃO & AUDITORIA (SPRINTS 4 E 5)
 # ======================================================================================
 
 with tab_governanca:
-    st.subheader("🔬 Metodologia de IA, Auditoria Algorítmica e Conformidade Ética")
-    st.caption("Documentação técnica e científica referente à Sprint 4 do Projeto Integrador Eixo II (BIINAR / UFT - SEFIN Palmas).")
+    st.subheader("🛡️ Governança de IA, Fairness, Explicabilidade e Conformidade LGPD")
+    st.caption("Consolidação da Sprint 4 (Metodologia Preditiva) e Sprint 5 (Model Card, RIA, Fairness, Art. 20 LGPD e IPTU Social).")
 
     st.markdown(
         """
-        Em conformidade com as diretrizes do Projeto Integrador, o treinamento dos modelos preditivos e a 
-        validação das hipóteses de cobrança obedeceram a rigorosos critérios técnicos para prevenir vícios estatísticos 
-        e garantir total segurança jurídica e conformidade à LGPD.
+        O **SITRIB** opera estritamente como **instrumento de apoio à decisão administrativa** da SEFIN Palmas-TO —
+        não constitui comprovação de fraude nem de intenção de inadimplir. Toda documentação formal de governança
+        encontra-se publicada em [`docs/MODEL_CARD.md`](docs/MODEL_CARD.md) e [`docs/RIA.md`](docs/RIA.md).
         """
     )
 
@@ -1182,13 +1263,11 @@ with tab_governanca:
     st.markdown("#### ⏳ 1. Metodologia de Partição Temporal (*Anti-Data Leakage*)")
     st.info(
         """
-        **Partição Temporal Rigorosa (Entregável E1):**  
-        A divisão dos conjuntos de treinamento, validação e teste não utilizou divisão aleatória (*random split*), 
-        pois isso causaria vazamento temporal de dados futuros (*data leakage*). Em vez disso, adotou-se a ordenação 
-        cronológica dos exercícios fiscais:
-        - **Treinamento (Exercícios até 2022):** Ajuste de pesos e parâmetros dos algoritmos.
-        - **Validação Temporal (Exercício 2023):** Tunagem de hiperparâmetros e seleção do modelo campeão.
-        - **Teste Cego Temporal (Exercício 2024):** Avaliação de generalização fora da amostra no ambiente operacional real.
+        **Partição Temporal Rigorosa (Sprint 4 — E1):**  
+        Os dados sintéticos calibrados (`data/divida_ativa_palmas.csv`, n = 2.500) foram divididos cronologicamente para evitar vazamento temporal:
+        - **Treinamento (Exercícios até 2022, n = 1.631):** Ajuste dos algoritmos.
+        - **Validação Temporal (Exercício 2023, n = 510):** Reserva de validação temporal (sem tunagem automatizada adicional em `train_models.py`).
+        - **Teste Temporal Fora da Amostra (Exercício 2024, n = 359):** Avaliação em base sintética fora da amostra (não validado ainda em ambiente real de produção).
         """
     )
 
@@ -1250,22 +1329,73 @@ with tab_governanca:
         """
     )
 
-    # 3. Conformidade LGPD e Auditoria de Equidade (Fairness)
-    st.markdown("#### 🔒 3. Conformidade Ética, LGPD e Minimização de Dados")
+    # 3. Auditoria de Justiça Algorítmica (Fairness) e Explicabilidade (Sprint 5)
+    st.markdown("#### ⚖️ 3. Auditoria de Fairness (Sprint 5 — RIA Seção 2)")
+    fairness_audit = load_fairness_audit()
+    if fairness_audit:
+        f_teste = fairness_audit.get("fairness_teste_2024", {})
+        col_f1, col_f2 = st.columns(2)
+        with col_f1:
+            st.markdown("**Por Faixa de Renda (Teste Temporal 2024, n = 359)**")
+            renda_rows = f_teste.get("faixa_renda", {}).get("grupos", [])
+            if renda_rows:
+                st.dataframe(pd.DataFrame(renda_rows)[
+                    ["grupo", "n_registros", "n_positivos_reais", "paridade_demografica", "igualdade_oportunidade_tpr", "acuracia", "roc_auc"]
+                ], use_container_width=True, hide_index=True)
+        with col_f2:
+            st.markdown("**Por Região Administrativa (Teste Temporal 2024, n = 359)**")
+            reg_rows = f_teste.get("regiao", {}).get("grupos", [])
+            if reg_rows:
+                st.dataframe(pd.DataFrame(reg_rows)[
+                    ["grupo", "n_registros", "n_positivos_reais", "paridade_demografica", "igualdade_oportunidade_tpr", "acuracia", "roc_auc"]
+                ], use_container_width=True, hide_index=True)
+
+        disp_dp = f_teste.get("faixa_renda", {}).get("disparidade_paridade_demografica", {})
+        disp_eo = f_teste.get("faixa_renda", {}).get("disparidade_igualdade_oportunidade", {})
+        if disp_dp.get("avaliavel") and disp_eo.get("avaliavel"):
+            st.warning(
+                f"⚠️ **Disparidade Socioeconômica Detectada (Random Forest, Teste 2024):** "
+                f"Paridade Demográfica varia de **{disp_dp['valor_menor']:.1%}** ({disp_dp['grupo_menor']}) a "
+                f"**{disp_dp['valor_maior']:.1%}** ({disp_dp['grupo_maior']}) (diferença de {disp_dp['diferenca_absoluta']*100:.2f} p.p.). "
+                f"Igualdade de Oportunidade (TPR) varia de **{disp_eo['valor_menor']:.1%}** a **{disp_eo['valor_maior']:.1%}** "
+                f"(diferença de {disp_eo['diferenca_absoluta']*100:.2f} p.p.). Consulte `docs/RIA.md` para análise completa e plano de mitigação."
+            )
+
+        st.markdown("**Importância Global de Atributos (Permutation Importance no Teste 2024)**")
+        perm_rows = fairness_audit.get("explicabilidade_global", {}).get("permutation_importance_teste", [])
+        if perm_rows:
+            df_perm = pd.DataFrame(perm_rows).head(10)
+            fig_perm = px.bar(
+                df_perm,
+                x="importancia_media_permutacao",
+                y="atributo",
+                orientation="h",
+                title="<b>Top 10 Atributos por Permutation Importance (ROC-AUC)</b>",
+                color="importancia_media_permutacao",
+                color_continuous_scale="Teal",
+            )
+            fig_perm.update_layout(height=300, yaxis=dict(autorange="reversed"), margin=dict(l=10, r=10, t=35, b=10), showlegend=False)
+            st.plotly_chart(fig_perm, use_container_width=True)
+    else:
+        st.info("Execute `python -m src.auditoria.fairness_explicabilidade` para gerar `docs/auditoria_fairness_resultados.json`.")
+
+    # 4. Conformidade LGPD e Proteção Social
+    st.markdown("#### 🔒 4. Conformidade Ética, LGPD e Proteção Formal ao IPTU Social (E3)")
     st.markdown(
         """
         - **Anonimização & Minimização:** Nenhum dado pessoal não anonimizado de munícipes é armazenado ou trafegado na camada web.
-        - **Camada Sintética Homologada:** A base individual utilizada para testes e homologação possui natureza estritamente sintética e calibrada com as estatísticas agregadas de Palmas-TO.
-        - **Governança e Ética (Sprint 5):** Auditoria completa publicada em `docs/model_card.md` (Model Card) e `docs/relatorio_impacto_algoritmico.md` (RIA com testes de *fairness* por renda/região, explicabilidade Art. 20 da LGPD e exclusão formal de idosos, aposentados, pensionistas e PcD de baixa renda do IPTU Social).
+        - **Camada Sintética Homologada:** A base individual utilizada para testes e homologação (`data/divida_ativa_palmas.csv`) possui natureza estritamente sintética e calibrada com as estatísticas agregadas de Palmas-TO.
+        - **Exclusão Formal (IPTU Social):** Idosos, aposentados, pensionistas e pessoas com deficiência de baixa renda confirmados — bem como registros com elegibilidade indeterminada (fail-closed) — são bloqueados no motor de scoring (`src/scoring/protecao_social.py`), na fila `FilaCobrancaHeap`, no pipeline (`src/pipeline/carregamento_inferencia.py`) e nas exportações CSV.
+        - **Documentos de Governança:** Consulte [`docs/MODEL_CARD.md`](docs/MODEL_CARD.md) e [`docs/RIA.md`](docs/RIA.md).
         """
     )
 
-    # 4. Rastreabilidade da Equipe
+    # 5. Rastreabilidade da Equipe
     st.markdown("---")
     st.caption(
         """
-        **Equipe Executora (Sprint 4):** Hyag, Ludmylla, Maiara, Sofia e Vitória  
-        **Coordenação do Módulo 6 (Introdução à IA):** Prof. Dr. David Nadler Prata  
+        **Equipe Executora (Sprints 1 a 5):** Hyago Queiroz, Ludmylla Teixeira, Maiara Xerente, Sofia Barros e Vitória Alves  
+        **Coordenação (Eixo II — BIINAR):** Prof. Dr. David Nadler Prata  
         Universidade Federal do Tocantins (UFT) • Bacharelado Interdisciplinar em Inteligência Artificial (BIINAR)
         """
     )
