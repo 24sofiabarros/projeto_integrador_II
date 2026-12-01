@@ -595,7 +595,18 @@ with tab_ranking:
         )
 
     # Filtragem interna do Ranking
-    df_rank = df_filtered.copy()
+    _pipeline_filtro = get_pipeline_inferencia_singleton()
+    if hasattr(_pipeline_filtro, "filtrar_elegiveis_cobranca"):
+        df_rank, df_protegidos_social = _pipeline_filtro.filtrar_elegiveis_cobranca(df_filtered)
+    else:
+        _cols_soc = [c for c in ("isencao_iptu_social", "bloqueio_cobranca_social", "idoso", "aposentado", "pensionista") if c in df_filtered.columns]
+        if _cols_soc:
+            _mask_soc = df_filtered[_cols_soc].fillna(False).astype(bool).any(axis=1)
+            df_rank, df_protegidos_social = df_filtered[~_mask_soc].copy(), df_filtered[_mask_soc].copy()
+        else:
+            df_rank, df_protegidos_social = df_filtered.copy(), df_filtered.iloc[0:0].copy()
+    if len(df_protegidos_social) > 0:
+        st.info(f"🛡️ Proteção IPTU Social ativa: {len(df_protegidos_social)} contribuinte(s) de grupos protegidos (idosos, aposentados, pensionistas e PcD de baixa renda) foram formalmente excluídos da fila e da exportação de cobrança.")
     if faixas_selecionadas:
         df_rank = df_rank[df_rank["faixa_recuperabilidade"].isin(faixas_selecionadas)]
 
@@ -772,7 +783,7 @@ with tab_ranking:
         with sim_col3:
             sim_parc = st.slider("Histórico de Parcelamentos Prévios:", 0, 5, 1, key="sim_prc")
             sim_ajz = st.radio("Execução Fiscal Já Ajuizada?", ["Não", "Sim"], horizontal=True, key="sim_ajz")
-            sim_social = st.checkbox("Beneficiário do IPTU Social (Vulnerável)", value=False, key="sim_soc")
+            sim_social = st.checkbox("Beneficiário do IPTU Social (Idoso / Aposentado / Pensionista / PcD Baixa Renda)", value=False, key="sim_soc")
 
         if st.button("🚀 Calcular Score com Explicabilidade", type="primary", use_container_width=True):
             pipeline_ind = get_pipeline_inferencia_singleton()
@@ -1245,7 +1256,7 @@ with tab_governanca:
         """
         - **Anonimização & Minimização:** Nenhum dado pessoal não anonimizado de munícipes é armazenado ou trafegado na camada web.
         - **Camada Sintética Homologada:** A base individual utilizada para testes e homologação possui natureza estritamente sintética e calibrada com as estatísticas agregadas de Palmas-TO.
-        - **Preparação para a Sprint 5 (Auditoria de Fairness & RIA):** As métricas do modelo já estão particionadas por subgrupos sociodemográficos e territoriais (renda e setor geográfico) para garantir a elaboração do Relatório de Impacto Algorítmico (RIA) sem viés discriminatório contra regiões periféricas.
+        - **Governança e Ética (Sprint 5):** Auditoria completa publicada em `docs/model_card.md` (Model Card) e `docs/relatorio_impacto_algoritmico.md` (RIA com testes de *fairness* por renda/região, explicabilidade Art. 20 da LGPD e exclusão formal de idosos, aposentados, pensionistas e PcD de baixa renda do IPTU Social).
         """
     )
 
