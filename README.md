@@ -281,7 +281,32 @@ Os prints de colaboração comprovando o histórico de commits da equipe no cicl
 ### Histórico de Commits - Branch Principal (main)
 ![Histórico de Commits - Branch Principal Sprint 2](./docs/historico_commits_principal_sprint2.png)
 
+---
 
+# 🔄 Fase 3: Sprint 3 — Coleta Automatizada, Pipeline ETL e Análise Exploratória (EDA)
+
+Esta seção resume as entregas da **Sprint 3**, cujo objetivo foi estruturar a esteira completa de ingestão, tratamento, enriquecimento socioeconômico e análise exploratória dos dados tributários de Palmas-TO, preparando a base e os diagnósticos iniciais para os modelos preditivos da Sprint 4.
+
+## Resumo do que foi feito e por quê
+
+| Entregável | O que foi feito | Por que foi feito | Artefatos Principais |
+| :--- | :--- | :--- | :--- |
+| **E1 — Coleta Automatizada via API REST** | Implementação do cliente REST (`ColetorAPISefin`) com Bearer Token, paginação automática, rate-limit mínimo de `1,0s`, servidor mock local para testes, anonimização LGPD em memória e 11 testes unitários. | Garantir a extração automatizada e segura dos dados tributários (IPTU, ISS e Dívida Ativa), respeitando limites de requisição e protegendo dados pessoais (CPF/CNPJ, e-mail e telefone) antes de qualquer gravação em disco. | [`src/coleta/coleta_api.py`](./src/coleta/coleta_api.py), [`.env.example`](./.env.example), [`tests/test_coleta.py`](./tests/test_coleta.py) |
+| **E2 — Pipeline ETL e Enriquecimento IBGE** | Construção do pipeline `extrair → transformar → enriquecer → engenharia de atributos → carregar` (`etl_sefin.py` e `enriquecimento_ibge.py`), com normalização monetária/temporal, desduplicação e geração de `base_limpa.csv` e `base_pronta.csv` (58.557 registros). | Padronizar e higienizar os dados brutos heterogêneos, criar variáveis analíticas (`faixa_valor`, `tempo_inadimplencia_dias` e sazonalidade) e incorporar contexto socioeconômico por setor urbano (renda, população e densidade do IBGE). | [`src/etl/etl_sefin.py`](./src/etl/etl_sefin.py), [`src/etl/enriquecimento_ibge.py`](./src/etl/enriquecimento_ibge.py), [`data/bruto/ibge_setores_palmas.csv`](./data/bruto/ibge_setores_palmas.csv), [`data/pronto/base_pronta.csv`](./data/pronto/base_pronta.csv) |
+| **E3 — EDA e Mapa Geoespacial** | Execução da Análise Exploratória em Jupyter Notebook, cálculo de estatísticas descritivas por tributo e visão macro da base ETL, quatro gráficos analíticos e mapa interativo por setor urbano em Leaflet.js. | Identificar padrões de sazonalidade, distribuição de valores e concentração territorial da dívida ativa em Palmas-TO (evidenciando o peso do ISS e a proteção ao IPTU Social) para orientar a priorização da cobrança. | [`notebooks/eda_inadimplencia.ipynb`](./notebooks/eda_inadimplencia.ipynb), [`docs/relatorio_eda_inadimplencia.md`](./docs/relatorio_eda_inadimplencia.md), [`docs/mapa_inadimplencia_palmas.html`](./docs/mapa_inadimplencia_palmas.html) |
+
+## Como Executar os Módulos da Sprint 3
+
+```powershell
+# 1. Coleta automatizada (modo simulação local configurado no .env)
+python -m src.coleta.coleta_api
+
+# 2. Testes da camada de coleta (11 testes)
+python -m unittest tests.test_coleta -v
+
+# 3. Pipeline ETL completo
+python src/etl/etl_sefin.py
+```
 
 ---
 
