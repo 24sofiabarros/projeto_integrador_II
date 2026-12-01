@@ -13,11 +13,13 @@ import glob
 import json
 import io
 import hashlib
+import urllib.parse
 from datetime import datetime, timezone
 import numpy as np
 import pandas as pd
 import joblib
 import streamlit as st
+import streamlit.components.v1 as components
 import plotly.express as px
 import plotly.graph_objects as go
 import pydeck as pdk
@@ -169,9 +171,252 @@ CUSTOM_CSS = """
         font-size: 0.75rem;
         font-weight: 600;
     }
+    .cookie-banner {
+        background-color: #f0f9ff;
+        border: 1px solid #bae6fd;
+        border-left: 5px solid #0284c7;
+        padding: 14px 18px;
+        border-radius: 10px;
+        margin-bottom: 16px;
+        color: #0f172a;
+        font-size: 0.90rem;
+    }
 </style>
 """
 st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
+
+
+# ======================================================================================
+# 1.0. POLÍTICA DE COOKIES (LGPD) E TERMOS DE USO (VERSÃO 1.0)
+# ======================================================================================
+
+TERMOS_VERSAO = "1.0"
+TERMOS_DATA_ATUALIZACAO = "01/12/2026"
+COOKIE_CONSENT_NAME = "sitrib_lgpd_consent"
+
+COOKIE_POLICY_ROWS = [
+    {
+        "Tipo": "Estritamente necessários",
+        "Para que serve": "Sessão do Streamlit, estado de autenticação simulada (RF01) e registro da sua escolha de consentimento LGPD.",
+        "Precisa de consentimento?": "Não (obrigatório)",
+        "Duração": "Sessão (ou 30 dias para o registro de consentimento)",
+    },
+    {
+        "Tipo": "Preferências",
+        "Para que serve": "Lembrar preferências de exibição e configuração de consentimento entre recarregamentos.",
+        "Precisa de consentimento?": "Sim (opt-in)",
+        "Duração": "30 dias (ou até revogação)",
+    },
+    {
+        "Tipo": "Estatísticas anônimas",
+        "Para que serve": "Contagem agregada de interações na sessão atual para avaliação acadêmica, sem identificar pessoa.",
+        "Precisa de consentimento?": "Sim (opt-in)",
+        "Duração": "Sessão atual",
+    },
+]
+
+TERMOS_DE_USO_CLAUSULAS = [
+    ("1. Finalidade", "O SITRIB apoia a Secretaria Municipal de Finanças de Palmas-TO (SEFIN) a priorizar administrativamente a cobrança da dívida ativa. O escore é uma recomendação estatística e não substitui a decisão de um servidor público."),
+    ("2. Quem pode usar", "Servidores autorizados da SEFIN Palmas e a equipe e banca avaliadora do Projeto Integrador II (BIINAR/UFT). Cada usuário responde pelo uso da sua conta e não deve compartilhar o acesso."),
+    ("3. Usos proibidos", "É proibido usar o sistema para cobrar grupos protegidos do IPTU Social (idosos, aposentados, pensionistas e PcD de baixa renda) ou casos com elegibilidade indeterminada (trava fail-closed), tentar reidentificar contribuintes na base anonimizada, discriminar pessoas por renda ou bairro ou extrair dados para outros fins."),
+    ("4. Dados e anonimização", "Os dados são anonimizados antes de serem armazenados, conforme descrito no RIA (docs/RIA.md), em conformidade com a LGPD (Lei nº 13.709/2018). Na versão atual de protótipo, o painel opera exclusivamente com dados sintéticos calibrados."),
+    ("5. Transparência e contestação", "Todo contribuinte pode solicitar explicação dos critérios utilizados (Art. 20 da LGPD) e revisão humana de ação baseada no escore pelo canal oficial da SEFIN Palmas: PENDENTE DE CONFIRMAÇÃO INSTITUCIONAL."),
+    ("6. Limitação de responsabilidade", "Modelos estatísticos podem errar. Toda medida de cobrança exige revisão humana prévia, e a equipe acadêmica não responde por decisões administrativas tomadas pela SEFIN."),
+    ("7. Mudanças nestes termos", f"Estes Termos de Uso podem ser atualizados a qualquer momento. A versão vigente (v{TERMOS_VERSAO}) e a data da última alteração ({TERMOS_DATA_ATUALIZACAO}) permanecem visíveis na interface."),
+    ("8. Foro e contato", "Dúvidas, solicitações LGPD e contato com o Encarregado (DPO): PENDENTE DE CONFIRMAÇÃO INSTITUCIONAL. Foro: Palmas-TO."),
+]
+
+
+def _ler_cookie_consentimento() -> dict | None:
+    """Lê de forma defensiva o cookie de consentimento LGPD enviado pelo navegador."""
+    try:
+        raw_val = st.context.cookies.get(COOKIE_CONSENT_NAME)
+        if not raw_val:
+            return None
+        parsed = json.loads(urllib.parse.unquote(raw_val))
+        if isinstance(parsed, dict) and "necessarios" in parsed:
+            return {
+                "necessarios": True,
+                "preferencias": bool(parsed.get("preferencias", False)),
+                "estatisticas": bool(parsed.get("estatisticas", False)),
+                "termos_aceitos": bool(parsed.get("termos_aceitos", False)),
+                "versao_termos": str(parsed.get("versao_termos", TERMOS_VERSAO)),
+                "atualizado_em": str(parsed.get("atualizado_em", "")),
+            }
+    except Exception:
+        return None
+    return None
+
+
+def _inicializar_estado_lgpd() -> None:
+    """Inicializa estado de consentimento de cookies e aceite de Termos de Uso."""
+    if "lgpd_consent" not in st.session_state:
+        cookie_salvo = _ler_cookie_consentimento()
+        if cookie_salvo is not None:
+            st.session_state["lgpd_consent"] = cookie_salvo
+            st.session_state["lgpd_banner_pendente"] = False
+        else:
+            st.session_state["lgpd_consent"] = {
+                "necessarios": True,
+                "preferencias": False,
+                "estatisticas": False,
+                "termos_aceitos": False,
+                "versao_termos": TERMOS_VERSAO,
+                "atualizado_em": "",
+            }
+            st.session_state["lgpd_banner_pendente"] = True
+
+    if "lgpd_banner_pendente" not in st.session_state:
+        st.session_state["lgpd_banner_pendente"] = True
+    if "lgpd_cookie_sync_pending" not in st.session_state:
+        st.session_state["lgpd_cookie_sync_pending"] = False
+    if "lgpd_stats_anonimas" not in st.session_state:
+        st.session_state["lgpd_stats_anonimas"] = {"visitas_sessao": 1, "acoes_registradas": 0}
+
+
+def _sincronizar_cookie_navegador() -> None:
+    """Grava o registro de consentimento no cookie do navegador quando houver alteração."""
+    if not st.session_state.get("lgpd_cookie_sync_pending"):
+        return
+    consent = st.session_state.get("lgpd_consent", {})
+    payload = urllib.parse.quote(json.dumps(consent, ensure_ascii=False))
+    # Cookie de registro de consentimento (sem dados pessoais de contribuintes)
+    components.html(
+        f"""
+        <script>
+        try {{
+            document.cookie = "{COOKIE_CONSENT_NAME}={payload}; max-age=2592000; path=/; SameSite=Lax";
+        }} catch (e) {{}}
+        </script>
+        """,
+        height=0,
+    )
+    st.session_state["lgpd_cookie_sync_pending"] = False
+
+
+def _salvar_consentimento_lgpd(
+    preferencias: bool,
+    estatisticas: bool,
+    termos_aceitos: bool | None = None,
+    origem: str = "banner",
+) -> None:
+    """Atualiza consentimento LGPD em sessão, agenda gravação em cookie e audita o evento."""
+    atual = st.session_state.get("lgpd_consent", {})
+    novo_termos = atual.get("termos_aceitos", False) if termos_aceitos is None else bool(termos_aceitos)
+    st.session_state["lgpd_consent"] = {
+        "necessarios": True,
+        "preferencias": bool(preferencias),
+        "estatisticas": bool(estatisticas),
+        "termos_aceitos": novo_termos,
+        "versao_termos": TERMOS_VERSAO,
+        "atualizado_em": datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds"),
+    }
+    st.session_state["lgpd_banner_pendente"] = False
+    st.session_state["lgpd_cookie_sync_pending"] = True
+    registrar_evento_auditoria(
+        "CONSENTIMENTO_COOKIES_LGPD",
+        f"Origem={origem} | necessarios=True | preferencias={bool(preferencias)} | estatisticas={bool(estatisticas)} | termos_v{TERMOS_VERSAO}={novo_termos}",
+    )
+
+
+def _registrar_acao_estatistica_anonima() -> None:
+    """Incrementa contador anônimo de uso apenas quando o usuário consentiu estatísticas."""
+    consent = st.session_state.get("lgpd_consent", {})
+    if consent.get("estatisticas"):
+        stats = st.session_state.setdefault("lgpd_stats_anonimas", {"visitas_sessao": 1, "acoes_registradas": 0})
+        stats["acoes_registradas"] = stats.get("acoes_registradas", 0) + 1
+
+
+@st.dialog("🍪 Política e Preferências de Cookies (LGPD)")
+def abrir_modal_cookies() -> None:
+    """Modal para consulta da Política de Cookies e gestão granular de consentimento."""
+    consent = st.session_state.get("lgpd_consent", {})
+    st.markdown(
+        "O **SITRIB** utiliza apenas os cookies abaixo para funcionamento da interface em Streamlit. "
+        "**Não utilizamos cookies de publicidade nem rastreamento entre sites**, e **nenhum cookie "
+        "armazena CPF, nome, endereço ou dado pessoal de contribuinte**."
+    )
+    st.table(pd.DataFrame(COOKIE_POLICY_ROWS))
+
+    st.markdown("#### ⚙️ Gerenciar Consentimento")
+    st.toggle(
+        "Cookies estritamente necessários (sessão, segurança e registro de consentimento)",
+        value=True,
+        disabled=True,
+        key="dlg_ck_nec",
+    )
+    opt_pref = st.toggle(
+        "Cookies de Preferências (lembrar configurações de tela)",
+        value=bool(consent.get("preferencias", False)),
+        key="dlg_ck_pref",
+    )
+    opt_stat = st.toggle(
+        "Estatísticas Anônimas de Uso (métricas agregadas da sessão, sem identificar pessoas)",
+        value=bool(consent.get("estatisticas", False)),
+        key="dlg_ck_stat",
+    )
+
+    c1, c2, c3 = st.columns(3)
+    if c1.button("💾 Salvar Preferências", type="primary", use_container_width=True, key="dlg_ck_save"):
+        _salvar_consentimento_lgpd(opt_pref, opt_stat, origem="modal_personalizado")
+        st.rerun()
+    if c2.button("✅ Aceitar Todos", use_container_width=True, key="dlg_ck_all"):
+        _salvar_consentimento_lgpd(True, True, origem="modal_aceitar_todos")
+        st.rerun()
+    if c3.button("🛡️ Apenas Necessários", use_container_width=True, key="dlg_ck_min"):
+        _salvar_consentimento_lgpd(False, False, origem="modal_apenas_necessarios")
+        st.rerun()
+
+
+@st.dialog(f"📜 Termos de Uso — SITRIB (v{TERMOS_VERSAO})")
+def abrir_modal_termos() -> None:
+    """Modal com o texto completo dos Termos de Uso e opção de aceite."""
+    st.caption(f"Versão vigente: **v{TERMOS_VERSAO}** • Última atualização: **{TERMOS_DATA_ATUALIZACAO}**")
+    for titulo, texto in TERMOS_DE_USO_CLAUSULAS:
+        st.markdown(f"**{titulo}.** {texto}")
+
+    consent = st.session_state.get("lgpd_consent", {})
+    if consent.get("termos_aceitos"):
+        st.success(f"Termos de Uso v{TERMOS_VERSAO} aceitos nesta sessão/navegador.")
+    else:
+        if st.button("✅ Li e concordo com os Termos de Uso", type="primary", use_container_width=True, key="dlg_termos_ok"):
+            _salvar_consentimento_lgpd(
+                bool(consent.get("preferencias", False)),
+                bool(consent.get("estatisticas", False)),
+                termos_aceitos=True,
+                origem="modal_termos",
+            )
+            st.rerun()
+
+
+def render_lgpd_cookie_banner() -> None:
+    """Exibe aviso inicial de Cookies (LGPD) e link para Termos de Uso até o usuário decidir."""
+    if not st.session_state.get("lgpd_banner_pendente", True):
+        return
+
+    st.markdown(
+        f"""
+        <div class="cookie-banner">
+            <strong>🍪 Aviso de Cookies & Privacidade (LGPD — Lei nº 13.709/2018)</strong><br>
+            Utilizamos cookies <strong>estritamente necessários</strong> para sessão e segurança do painel, e cookies
+            opcionais de <strong>preferências</strong> e <strong>estatísticas anônimas</strong> somente mediante seu
+            consentimento. Nenhum cookie armazena CPF, nome ou dado pessoal de contribuintes.
+            Consulte também os <strong>Termos de Uso (v{TERMOS_VERSAO} • {TERMOS_DATA_ATUALIZACAO})</strong>.
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    b1, b2, b3, b4 = st.columns([1.3, 1.3, 1.4, 1.2])
+    if b1.button("✅ Aceitar Todos os Cookies", type="primary", use_container_width=True, key="bnr_ck_all"):
+        _salvar_consentimento_lgpd(True, True, origem="banner")
+        st.rerun()
+    if b2.button("🛡️ Apenas Necessários", use_container_width=True, key="bnr_ck_min"):
+        _salvar_consentimento_lgpd(False, False, origem="banner")
+        st.rerun()
+    if b3.button("⚙️ Personalizar Cookies", use_container_width=True, key="bnr_ck_cfg"):
+        abrir_modal_cookies()
+    if b4.button("📜 Ler Termos de Uso", use_container_width=True, key="bnr_termos"):
+        abrir_modal_termos()
 
 
 # ======================================================================================
@@ -216,6 +461,7 @@ def registrar_evento_auditoria(acao: str, detalhe: str) -> None:
             "detalhe": detalhe,
         },
     )
+    _registrar_acao_estatistica_anonima()
 
 
 def _autenticar_usuario(email: str) -> None:
@@ -227,11 +473,22 @@ def _autenticar_usuario(email: str) -> None:
         "matricula": dados["matricula"],
     }
     st.session_state["login_tentativas"] = 0
+    consent = st.session_state.get("lgpd_consent", {})
+    if not consent.get("termos_aceitos"):
+        _salvar_consentimento_lgpd(
+            bool(consent.get("preferencias", False)),
+            bool(consent.get("estatisticas", False)),
+            termos_aceitos=True,
+            origem="login_aceite_termos",
+        )
     registrar_evento_auditoria("LOGIN_SIMULADO", f"Acesso autenticado via RBAC/MFA mock ({dados['perfil']}).")
 
 
 def render_login_gate() -> None:
     """Exibe tela de login mockada para demonstração do RF01 (RBAC + MFA simulado)."""
+    _inicializar_estado_lgpd()
+    _sincronizar_cookie_navegador()
+
     if "auth_user" not in st.session_state:
         st.session_state["auth_user"] = None
     if "login_tentativas" not in st.session_state:
@@ -250,6 +507,8 @@ def render_login_gate() -> None:
         """,
         unsafe_allow_html=True,
     )
+
+    render_lgpd_cookie_banner()
 
     col_esq, col_centro, col_dir = st.columns([1, 1.5, 1])
     with col_centro:
@@ -271,29 +530,53 @@ def render_login_gate() -> None:
             mfa_input = st.text_input("Token MFA (simulado: 123456):", value="123456")
             entrar = st.form_submit_button("🔐 Entrar no SITRIB", use_container_width=True, disabled=bloqueado)
 
+        aceitou_termos = st.checkbox(
+            f"Li e concordo com os Termos de Uso (v{TERMOS_VERSAO}) e com a Política de Cookies (LGPD).",
+            value=True,
+            key="chk_termos_login",
+        )
+
+        c_doc1, c_doc2 = st.columns(2)
+        if c_doc1.button(f"📜 Ler Termos de Uso (v{TERMOS_VERSAO})", use_container_width=True, key="lgn_btn_termos"):
+            abrir_modal_termos()
+        if c_doc2.button("🍪 Política e Preferências de Cookies", use_container_width=True, key="lgn_btn_cookies"):
+            abrir_modal_cookies()
+
         if entrar:
-            email_norm = email_input.strip().lower()
-            user_rec = MOCK_USERS.get(email_norm)
-            if user_rec and senha_input == user_rec["senha"] and mfa_input.strip() == "123456":
-                _autenticar_usuario(email_norm)
-                st.rerun()
+            if not aceitou_termos:
+                st.error(f"É necessário concordar com os Termos de Uso (v{TERMOS_VERSAO}) para acessar o sistema.")
             else:
-                st.session_state["login_tentativas"] += 1
-                registrar_evento_auditoria("LOGIN_FALHA", f"Tentativa inválida para '{email_norm}'.")
-                restantes = max(0, 3 - st.session_state["login_tentativas"])
-                st.error(f"Credenciais ou token MFA inválidos. Tentativas restantes: {restantes}.")
+                email_norm = email_input.strip().lower()
+                user_rec = MOCK_USERS.get(email_norm)
+                if user_rec and senha_input == user_rec["senha"] and mfa_input.strip() == "123456":
+                    _autenticar_usuario(email_norm)
+                    st.rerun()
+                else:
+                    st.session_state["login_tentativas"] += 1
+                    registrar_evento_auditoria("LOGIN_FALHA", f"Tentativa inválida para '{email_norm}'.")
+                    restantes = max(0, 3 - st.session_state["login_tentativas"])
+                    st.error(f"Credenciais ou token MFA inválidos. Tentativas restantes: {restantes}.")
 
         st.markdown("##### ⚡ Acesso Rápido para Apresentação (Dados Mockados)")
         c_q1, c_q2, c_q3 = st.columns(3)
         if c_q1.button("🏛️ Gestor Fazendário", use_container_width=True):
-            _autenticar_usuario("gestor.sefin@palmas.to.gov.br")
-            st.rerun()
+            if not st.session_state.get("chk_termos_login", True):
+                st.error(f"Aceite os Termos de Uso (v{TERMOS_VERSAO}) antes de entrar.")
+            else:
+                _autenticar_usuario("gestor.sefin@palmas.to.gov.br")
+                st.rerun()
         if c_q2.button("🕵️ Auditor Fiscal", use_container_width=True):
-            _autenticar_usuario("auditor.sefin@palmas.to.gov.br")
-            st.rerun()
+            if not st.session_state.get("chk_termos_login", True):
+                st.error(f"Aceite os Termos de Uso (v{TERMOS_VERSAO}) antes de entrar.")
+            else:
+                _autenticar_usuario("auditor.sefin@palmas.to.gov.br")
+                st.rerun()
         if c_q3.button("👤 Cidadão", use_container_width=True):
-            _autenticar_usuario("cidadao@palmas.to.gov.br")
-            st.rerun()
+            if not st.session_state.get("chk_termos_login", True):
+                st.error(f"Aceite os Termos de Uso (v{TERMOS_VERSAO}) antes de entrar.")
+            else:
+                _autenticar_usuario("cidadao@palmas.to.gov.br")
+                st.rerun()
 
         with st.expander("🔑 Credenciais Mockadas Disponíveis"):
             st.markdown(
@@ -308,6 +591,7 @@ def render_login_gate() -> None:
 
 
 render_login_gate()
+render_lgpd_cookie_banner()
 
 
 # ======================================================================================
@@ -614,16 +898,22 @@ elif filtro_execucao == "Não Ajuizados" and "execucao_ajuizada" in df_filtered.
     df_filtered = df_filtered[df_filtered["execucao_ajuizada"] == "Não"]
 
 # Rodapé de Conformidade LGPD na Sidebar
+consent_sb = st.session_state.get("lgpd_consent", {})
 st.sidebar.markdown(
-    """
+    f"""
     <div class="lgpd-box">
         <strong>🔒 Conformidade Ética & LGPD</strong><br>
         Ambiente homologado com anonimização de dados pessoais e identificadores sintéticos 
-        (Art. 13 da Lei 13.709/2018).
+        (Art. 13 da Lei 13.709/2018).<br>
+        <small>🍪 Cookies: Necessários (Ativos) • Preferências ({'Sim' if consent_sb.get('preferencias') else 'Não'}) • Estatísticas ({'Sim' if consent_sb.get('estatisticas') else 'Não'})</small>
     </div>
     """,
     unsafe_allow_html=True
 )
+if st.sidebar.button("🍪 Preferências de Cookies (LGPD)", use_container_width=True, key="sb_btn_cookies"):
+    abrir_modal_cookies()
+if st.sidebar.button(f"📜 Termos de Uso (v{TERMOS_VERSAO})", use_container_width=True, key="sb_btn_termos"):
+    abrir_modal_termos()
 
 
 # ======================================================================================
@@ -1583,7 +1873,54 @@ with tab_governanca:
         """
     )
 
-    # 5. Rastreabilidade da Equipe
+    # 5. Política de Cookies (LGPD) e Termos de Uso
+    st.markdown("#### 🍪 5. Política de Cookies (LGPD) e Termos de Uso")
+    consent_gov = st.session_state.get("lgpd_consent", {})
+    c_ck1, c_ck2, c_ck3 = st.columns([1.5, 1.5, 1.2])
+    c_ck1.info(
+        f"**Status de Cookies (LGPD):** Necessários: `Ativo` | "
+        f"Preferências: `{'Aceito' if consent_gov.get('preferencias') else 'Recusado'}` | "
+        f"Estatísticas anônimas: `{'Aceito' if consent_gov.get('estatisticas') else 'Recusado'}`"
+    )
+    if c_ck2.button("⚙️ Alterar Preferências de Cookies", use_container_width=True, key="gov_btn_cookies"):
+        abrir_modal_cookies()
+    if c_ck3.button(f"📜 Abrir Termos de Uso (v{TERMOS_VERSAO})", use_container_width=True, key="gov_btn_termos"):
+        abrir_modal_termos()
+
+    st.table(pd.DataFrame(COOKIE_POLICY_ROWS))
+    st.caption(
+        "Não utilizamos cookies de publicidade nem rastreamento entre sites. "
+        "Nenhum cookie armazena CPF, nome, endereço ou outro dado pessoal de contribuinte."
+    )
+
+    with st.expander("⚙️ Configurar Preferências de Cookies diretamente nesta aba", expanded=False):
+        st.toggle("Cookies estritamente necessários", value=True, disabled=True, key="gov_ck_nec")
+        gov_pref = st.toggle(
+            "Cookies de Preferências",
+            value=bool(consent_gov.get("preferencias", False)),
+            key="gov_ck_pref",
+        )
+        gov_stat = st.toggle(
+            "Estatísticas Anônimas de Uso",
+            value=bool(consent_gov.get("estatisticas", False)),
+            key="gov_ck_stat",
+        )
+        if st.button("💾 Salvar Preferências de Cookies", key="gov_ck_save"):
+            _salvar_consentimento_lgpd(gov_pref, gov_stat, origem="aba_governanca")
+            st.rerun()
+
+    if consent_gov.get("estatisticas"):
+        stats_anon = st.session_state.get("lgpd_stats_anonimas", {})
+        st.caption(
+            f"📊 **Estatística anônima da sessão (opt-in ativo):** "
+            f"{stats_anon.get('acoes_registradas', 0)} interação(ões) auditável(is) registrada(s) nesta sessão."
+        )
+
+    with st.expander(f"📜 Ler Termos de Uso Completos (Versão {TERMOS_VERSAO} — Atualizado em {TERMOS_DATA_ATUALIZACAO})", expanded=False):
+        for titulo, texto in TERMOS_DE_USO_CLAUSULAS:
+            st.markdown(f"**{titulo}.** {texto}")
+
+    # 6. Rastreabilidade da Equipe
     st.markdown("---")
     st.caption(
         """
@@ -1731,11 +2068,20 @@ with tab_prototipos:
 # ======================================================================================
 
 st.markdown("<br><hr>", unsafe_allow_html=True)
-st.markdown(
-    """
-    <div style="text-align: center; color: #64748b; font-size: 0.82rem; padding: 10px 0;">
-        SEFIN Palmas — Secretaria Municipal de Finanças de Palmas (TO) & UFT BIINAR &copy; 2026. Todos os direitos reservados.
-    </div>
-    """,
-    unsafe_allow_html=True
-)
+f_col1, f_col2, f_col3 = st.columns([2.6, 1.2, 1.2])
+with f_col1:
+    st.markdown(
+        f"""
+        <div style="color: #64748b; font-size: 0.82rem; padding: 6px 0;">
+            SEFIN Palmas — Secretaria Municipal de Finanças de Palmas (TO) & UFT BIINAR &copy; 2026 •
+            Termos de Uso <strong>v{TERMOS_VERSAO}</strong> ({TERMOS_DATA_ATUALIZACAO}) • Conformidade LGPD (Lei nº 13.709/2018)
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+with f_col2:
+    if st.button("🍪 Gerenciar Cookies (LGPD)", use_container_width=True, key="ftr_btn_cookies"):
+        abrir_modal_cookies()
+with f_col3:
+    if st.button(f"📜 Termos de Uso (v{TERMOS_VERSAO})", use_container_width=True, key="ftr_btn_termos"):
+        abrir_modal_termos()
