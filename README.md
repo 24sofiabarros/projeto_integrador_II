@@ -1,6 +1,108 @@
 # Projeto Integrador II (SITRIB) - Sistema de Inteligência Tributária
 
-Repositório oficial de desenvolvimento do **SITRIB (Sistema de Inteligência Tributária da Prefeitura Municipal de Palmas-TO)**, desenvolvido pela equipe acadêmica no âmbito do Projeto Integrador II (UFT).
+Repositório oficial de desenvolvimento do **SITRIB (Sistema de Inteligência Tributária da Secretaria Municipal de Finanças de Palmas-TO)**, desenvolvido pela equipe acadêmica no âmbito do Projeto Integrador II — Bacharelado Interdisciplinar em Inteligência Artificial (UFT / BIINAR).
+
+> **Status do Projeto (Fechamento Sprint 5 — Governança e Ética):** Portfólio revisado, Model Card ([`docs/MODEL_CARD.md`](./docs/MODEL_CARD.md)), Relatório de Impacto Algorítmico ([`docs/RIA.md`](./docs/RIA.md)), proteção formal do IPTU Social e auditoria de fairness implementados sobre dados sintéticos calibrados. **Não validado em produção real.**
+
+---
+
+## 1. Visão Geral Executiva do Produto (Portfólio Revisado — Sprint 5)
+
+### 1.1. Descrição e Objetivo do Produto
+O **SITRIB** é um protótipo de sistema de inteligência tributária voltado ao apoio à priorização administrativa da cobrança da **Dívida Ativa do Município de Palmas-TO** (IPTU, ISSQN, ITBI, Taxas e Multas). O sistema combina coleta/ETL de dados públicos, banco relacional em 3ª Forma Normal (3FN), estruturas de dados clássicas (Grafo BFS, Tabela Hash e Heap Máximo), modelos supervisionados de classificação e um motor de **Scoring de Recuperabilidade** com **exclusão formal dos beneficiários do IPTU Social**.
+
+### 1.2. Arquitetura do Sistema
+1. **Camada de Ingestão e ETL:** [`src/coleta/coleta_api.py`](./src/coleta/coleta_api.py) (cliente REST com Bearer Token, paginação, rate-limit >= 1,0s e anonimização LGPD) e [`src/etl/etl_sefin.py`](./src/etl/etl_sefin.py) (limpeza, mascaramento de CPF/CNPJ, engenharia de atributos e enriquecimento IBGE).
+2. **Camada de Persistência e Estruturas:** DDL 3FN PostgreSQL em [`src/banco/schema_3fn.sql`](./src/banco/schema_3fn.sql) e estruturas em memória em [`src/estruturas/arquitetura_dados.py`](./src/estruturas/arquitetura_dados.py).
+3. **Camada Preditiva (`/models`):** Pipeline `scikit-learn` (`StandardScaler` + `OneHotEncoder` + `RandomForestClassifier` campeão, além de `XGBClassifier`, `LogisticRegression` e `DecisionTreeClassifier`), treinados com split temporal anti-leakage (`models/train_models.py`).
+4. **Camada de Scoring e Proteção Social:** [`src/scoring/protecao_social.py`](./src/scoring/protecao_social.py) e [`src/scoring/recuperabilidade.py`](./src/scoring/recuperabilidade.py) — convertem probabilidades em score ($0$ a $100$) e impõem trava *fail-closed* para **idosos, aposentados, pensionistas, pessoas com deficiência de baixa renda** e casos com elegibilidade indeterminada.
+5. **Camada de Orquestração e Auditoria:** [`src/pipeline/carregamento_inferencia.py`](./src/pipeline/carregamento_inferencia.py) (cache SHA-256, inferência, fila Heap e exportação segura) e [`src/auditoria/fairness_explicabilidade.py`](./src/auditoria/fairness_explicabilidade.py) (Paridade Demográfica, Igualdade de Oportunidade e explicabilidade global/local).
+6. **Camada de Apresentação (MVP e CLI):** [`app.py`](./app.py) (Streamlit interativo com 4 módulos) e [`src/main.py`](./src/main.py).
+
+### 1.3. Tecnologias Utilizadas
+* **Linguagem:** Python 3.12+ (ambiente atual validado em Python 3.14)
+* **Ciência de Dados e ML:** `pandas`, `numpy`, `scikit-learn`, `xgboost`, `joblib`
+* **Visualização e MVP Web:** `streamlit`, `plotly`, `pydeck`, Leaflet.js (mapa estático EDA)
+* **Ingestão e Configuração:** `requests`, `python-dotenv`
+* **Persistência (DDL/SQL):** PostgreSQL (scripts DDL/DML em `src/banco/`)
+* **Testes:** `unittest` (biblioteca padrão Python)
+
+### 1.4. Estrutura de Diretórios
+```text
+projeto_integrador_II/
+├── app.py                              # Painel MVP interativo em Streamlit
+├── main / src/main.py                  # Ponto de entrada CLI e inicializador do painel
+├── requirements.txt                    # Dependências Python do projeto
+├── .env.example                        # Modelo seguro de variáveis de ambiente
+├── data/
+│   ├── generate_synthetic_data.py      # Gerador sintético anonimizado (Palmas-TO)
+│   ├── divida_ativa_palmas.csv         # Base sintética (2.500 registros) usada no ML/MVP
+│   ├── bruto/ibge_setores_palmas.csv   # Indicadores socioeconômicos IBGE por setor
+│   ├── limpo/base_limpa.csv            # Saída intermediária higienizada (ETL)
+│   └── pronto/base_pronta.csv          # Saída final enriquecida (ETL)
+├── docs/
+│   ├── MODEL_CARD.md                   # Model Card completo (Sprint 5 - E1)
+│   ├── RIA.md                          # Relatório de Impacto Algorítmico (Sprint 5 - E2)
+│   ├── BACKLOG_PO_SPRINT5.md           # Matriz de rastreabilidade e backlog do PO
+│   ├── RELATORIO_EXECUCAO_SPRINT5.md   # Relatório técnico de execução da Sprint 5
+│   ├── auditoria_fairness_resultados.json # Métricas reprodutíveis de fairness/explicação
+│   └── ...                             # Diagramas UML/ER, EDA e relatórios Sprints 1–3
+├── models/
+│   ├── train_models.py                 # Treinamento com split temporal e serialização
+│   ├── model_metrics.json              # Métricas comparativas no teste temporal 2024
+│   └── *.joblib                        # Modelos serializados (RF campeão, XGB, Baselines)
+├── notebooks/
+│   └── eda_inadimplencia.ipynb         # Análise Exploratória de Dados (Sprint 3)
+├── src/
+│   ├── auditoria/                      # Fairness e explicabilidade global/local (Sprint 5)
+│   ├── banco/                          # Scripts DDL 3FN, seed piloto e queries SQL
+│   ├── coleta/                         # Coletor REST SEFIN + anonimização LGPD + mock
+│   ├── estruturas/                     # Grafo BFS, Heap Máximo e Tabela Hash
+│   ├── etl/                            # Pipeline ETL e enriquecimento IBGE
+│   ├── pipeline/                       # Carregamento, inferência, fila e exportação segura
+│   └── scoring/                        # Scoring de recuperabilidade e proteção IPTU Social
+└── tests/                              # Suítes automatizadas unittest
+```
+
+### 1.5. Instalação, Configuração e Execução
+
+1. **Instalação do ambiente:**
+   ```powershell
+   python -m venv .venv
+   .\.venv\Scripts\Activate.ps1
+   pip install -r requirements.txt
+   ```
+2. **Configuração de ambiente (opcional para coleta REST):**
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+3. **Execução do pipeline completo (treino, auditoria de fairness e CLI):**
+   ```powershell
+   python models/train_models.py
+   python -m src.auditoria.fairness_explicabilidade
+   python src/main.py --modelo random_forest_debt_model.joblib --dados data/divida_ativa_palmas.csv
+   ```
+4. **Execução do MVP em Streamlit:**
+   ```powershell
+   streamlit run app.py
+   ```
+5. **Execução dos testes automatizados:**
+   ```powershell
+   python -m unittest discover tests -v
+   ```
+
+### 1.6. Documentação de Governança (Sprint 5)
+* **Model Card (E1):** [`docs/MODEL_CARD.md`](./docs/MODEL_CARD.md)
+* **Relatório de Impacto Algorítmico — RIA (E2):** [`docs/RIA.md`](./docs/RIA.md)
+* **Auditoria Numérica de Fairness e Explicabilidade:** [`docs/auditoria_fairness_resultados.json`](./docs/auditoria_fairness_resultados.json)
+* **Backlog e Rastreabilidade do PO:** [`docs/BACKLOG_PO_SPRINT5.md`](./docs/BACKLOG_PO_SPRINT5.md)
+* **Relatório de Execução da Sprint 5:** [`docs/RELATORIO_EXECUCAO_SPRINT5.md`](./docs/RELATORIO_EXECUCAO_SPRINT5.md)
+
+### 1.7. Limitações Conhecidas
+1. Os modelos de ML foram treinados e avaliados em **dados sintéticos** (`data/divida_ativa_palmas.csv`), sem validação em produção real da SEFIN Palmas.
+2. Na auditoria de fairness (teste 2024, $n=359$), observou-se disparidade socioeconômica relevante por `faixa_renda` (35,49 p.p. em Paridade Demográfica e 21,41 p.p. em Igualdade de Oportunidade entre `Acima de 10 SM` e `Até 2 SM`) e amostra reduzida em setores periféricos como `Setor Taquari` ($n=20$).
+3. Critérios jurídicos municipais exatos para classificação automática do IPTU Social (idade mínima, teto exato de renda, base CadÚnico), bem como definição formal de controlador/DPO, base legal específica e prazos de retenção LGPD, permanecem marcados como `PENDENTE DE CONFIRMAÇÃO INSTITUCIONAL`; por segurança, registros sem confirmação cadastral explícita são bloqueados da cobrança preditiva (*fail-closed*).
+4. Controles de acesso RBAC/MFA (RF01) e trilha de auditoria imutável em banco (RF10) estão especificados nos requisitos e diagramas, porém ainda não integrados ao protótipo Streamlit.
 
 ---
 
@@ -96,7 +198,7 @@ Os prints de colaboração comprovando o histórico de commits da equipe:
 ### Histórico de Commits - Branch Scrum Master e Iniciais
 ![Histórico de Commits - Branch Scrum Master](./docs/historico_commits_scrum_master.jpg)
 
-![Contribuidores](./docs/contribuidores.png)
+*(Nota de auditoria Sprint 5: o arquivo `./docs/contribuidores.png` referenciado originalmente na Sprint 1 não consta no diretório `docs/` do repositório.)*
 
 ---
 
@@ -261,3 +363,18 @@ streamlit run app.py
 # ou alternativamente:
 python src/main.py --dashboard
 ```
+
+---
+
+# 🛡️ Fase 5: Sprint 5 — Governança, Ética, Fairness e Proteção Social
+
+Esta seção consolida os entregáveis oficiais da **Sprint 5 (12/11/2026 a 25/11/2026 — encerramento e regularização concluídos em 30/11/2026)** no âmbito do Módulo 7 — Ética em Dados, Impactos Sociais e LGPD:
+
+* **E1 — Model Card Completo ([`docs/MODEL_CARD.md`](./docs/MODEL_CARD.md)):** Documentação no padrão Mitchell et al. (2019) cobrindo os 17 tópicos obrigatórios, transparência quanto ao uso de dados sintéticos, métricas reais de `models/model_metrics.json`, sub-representações, vieses e canal de contestação.
+* **E2 — Relatório de Impacto Algorítmico ([`docs/RIA.md`](./docs/RIA.md)):**
+  * *Seção 1 (LGPD):* Mapeamento completo de dados pessoais e sensíveis (incluindo correção de mascaramento de `cpf_cnpj` em `src/etl/etl_sefin.py` e nas bases ETL), com pendências institucionais explicitamente sinalizadas.
+  * *Seção 2 (Fairness):* Execução reproduzível via [`src/auditoria/fairness_explicabilidade.py`](./src/auditoria/fairness_explicabilidade.py) para Paridade Demográfica e Igualdade de Oportunidade por faixa de renda, região administrativa e setor urbano.
+  * *Seção 3 (Direito à Explicação — Art. 20 LGPD):* Importância Global (MDI e Permutation Importance) + decomposição local exata nos caminhos das árvores do Random Forest, com exemplos reais anonimizados e limitações jurídicas.
+  * *Seção 4 (Impactos Sociais):* Análise de riscos, explicitação do caráter auxiliar do score, supervisão humana e periodicidade trimestral de auditoria.
+* **E3 — Proteção Formal do IPTU Social ([`src/scoring/protecao_social.py`](./src/scoring/protecao_social.py)):** Exclusão obrigatória de idosos, aposentados, pensionistas e pessoas com deficiência de baixa renda (além de bloqueio *fail-closed* para elegibilidade indeterminada) em toda a cadeia preditiva (scoring, `FilaCobrancaHeap`, `PipelineInferencia`, exportação CSV e Streamlit), comprovada por 10 testes automatizados em [`tests/test_iptu_social.py`](./tests/test_iptu_social.py).
+* **E4 — Portfólio Revisado e Auditoria de Qualidade:** Integração das entregas no `README.md`, no painel `app.py` e na suíte completa de testes em `tests/`.
