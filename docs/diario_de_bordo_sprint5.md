@@ -11,69 +11,52 @@
 
 | Integrante | Papel | Entregável / Foco Sprint 5 | Peso na Rubrica | Artefatos Associados | Status |
 | :--- | :--- | :--- | :---: | :--- | :---: |
-| **Sofia Barros** | Equipe Técnica (ML & Fairness) | Auditoria de *fairness* por subgrupo, experimento de mitigação, explicabilidade global/local e revisão técnica do Model Card | E1 (30%) + E2 (30%) | `src/auditoria/auditoria_etica.py`, `docs/model_card.md` | Pronto para PR |
-| **Hyago Queiroz** | Product Owner & Pipeline | Blindagem formal dos 4 grupos do **IPTU Social** (idosos, aposentados, pensionistas e PcD de baixa renda) no scoring/pipeline e suíte de testes | E3 (15%) | `src/scoring/recuperabilidade.py`, `src/pipeline/carregamento_inferencia.py`, `tests/test_iptu_social.py` | Pronto para PR |
-| **Maiara Xerente** | Equipe Técnica (Ética & LGPD) | Redação do **Relatório de Impacto Algorítmico (RIA)** em 4 seções: mapeamento LGPD, testes de equidade, explicabilidade (Art. 20) com caso real e impactos sociais | E2 (30% + 25%) | `docs/relatorio_impacto_algoritmico.md` | Pronto para PR |
-| **Ludmylla Teixeira** | Equipe Técnica (Documentação & ETL) | Consolidação do **Model Card** (Mitchell et al., 2019), reconciliação de métricas (`model_metrics.json`) e correção da flag social na carga ETL 3FN | E1 (30%) + E3 (15%) | `docs/model_card.md`, `src/etl/etl_sefin.py` | Pronto para PR |
-| **Vitória Alves** | Scrum Master & MVP | Orquestração da Sprint 5, exclusão padrão de protegidos no painel/exportação CSV do MVP, revisão do portfólio (`README.md`) e registro deste Diário de Bordo | E4 + Governança | `app.py`, `README.md`, `docs/diario_de_bordo_sprint5.md` | Pronto para PR |
+| **Sofia Barros** | Equipe Técnica (ML, Fairness & LGPD Web) | Revisão técnica de fairness e explicabilidade, merge do PR #21 (`sprint-5-governanca-etica` → `main`), implementação da Política de Cookies LGPD (`sitrib_lgpd_consent`) e Termos de Uso (`v1.0`) no Streamlit e revisão geral | E1 (30%) + E2 (30%) | `src/auditoria/fairness_explicabilidade.py`, `docs/MODEL_CARD.md`, `app.py` | Concluído (`main`) |
+| **Hyago Queiroz** | Product Owner & Pipeline | Diagnóstico de fechamento, blindagem formal dos 4 grupos do **IPTU Social** (*fail-closed*) em domínio/scoring/heap/pipeline, auditoria numérica de fairness e explicabilidade local, mascaramento LGPD no ETL, Model Card, RIA e testes | E1 + E2 + E3 (15%) | `src/scoring/protecao_social.py`, `src/scoring/recuperabilidade.py`, `src/pipeline/carregamento_inferencia.py`, `src/auditoria/fairness_explicabilidade.py`, `docs/MODEL_CARD.md`, `docs/RIA.md`, `tests/test_iptu_social.py`, `tests/test_fairness_explicabilidade.py` | Concluído (`main`) |
+| **Maiara Xerente** | Equipe Técnica (Ética & LGPD) | Apoio à conformidade ética e LGPD, avaliação de subgrupos vulneráveis e requisitos não funcionais de auditabilidade (`RNF03`–`RNF05`) | E2 (30% + 25%) | `docs/RIA.md`, `README.md` | Concluído (`main`) |
+| **Ludmylla Teixeira** | Equipe Técnica (MVP, Protótipos & Entrega) | Login simulado (`RF01`), protótipos complementares (`RF03`–`RF10`) no Streamlit, comparativo de requisitos no `README.md`, revisão do portfólio e sincronização final do repositório de entrega | E1 + E4 | `app.py`, `README.md`, `docs/ENTREGA_SPRINT5_GOVERNANCA_ETICA.md` | Concluído (`main`) |
+| **Vitória Alves** | Scrum Master & Interface MVP | Orquestração ágil da Sprint 5, revisão da interface MVP no Streamlit e consolidação de entrega/diário de bordo | E4 + Governança | `app.py`, `README.md`, `docs/diario_de_bordo_sprint5.md` | Concluído (`main`) |
 
 ---
 
 ## 2. Cerimônias Ágeis
 
-### 2.1. Daily / Status Check de Fechamento (30/11/2026)
+### 2.1. Daily / Status Check de Fechamento (30/11/2026 a 03/12/2026)
 - **O que foi feito:**
   - Auditoria empírica dos 4 modelos `.joblib` sobre o corte temporal de teste 2024 ($N = 359$), reconciliando os valores exatos de `models/model_metrics.json`.
-  - Execução de 2+ testes formais de *fairness* (Paridade Demográfica e Igualdade de Oportunidade por `faixa_renda` e `regiao`), com registro honesto do viés socioeconômico e experimento de mitigação.
-  - Implementação da proteção formal dos 4 grupos do **IPTU Social** no scoring, pipeline, ETL e MVP, validada por **41 testes automatizados (100% aprovados)**.
-  - Redação completa de `docs/model_card.md` e `docs/relatorio_impacto_algoritmico.md` e consolidação do portfólio no `README.md`.
-- **O que falta executar (imediato):**
-  - Criação da *branch* `feat/sprint5-governanca-etica`, commits individuais dos 5 integrantes, abertura/merge do Pull Request para `main` e alinhamento formal com a coordenação.
+  - Execução de 2+ testes formais de *fairness* (Paridade Demográfica e Igualdade de Oportunidade por `faixa_renda`, `regiao`, `bairro_setor` e `tipo_pessoa`), com registro honesto do viés socioeconômico em `docs/auditoria_fairness_resultados.json` e plano de mitigação.
+  - Implementação da proteção formal dos 4 grupos do **IPTU Social** (e trava *fail-closed* para indeterminados) no domínio, scoring, `FilaCobrancaHeap`, pipeline, CLI e MVP, além de mascaramento de `cpf_cnpj` no ETL (`_mascarar_cpf_cnpj_lgpd`), validada por **52 testes automatizados (100% aprovados)** em 6 suítes.
+  - Publicação completa de `docs/MODEL_CARD.md`, `docs/RIA.md`, `docs/BACKLOG_PO_SPRINT5.md`, `docs/RELATORIO_EXECUCAO_SPRINT5.md` e `docs/ENTREGA_SPRINT5_GOVERNANCA_ETICA.md`/`.pdf`, além do merge via Pull Request #21 para `main` e acréscimo de login simulado `RF01`, protótipos `RF03`–`RF10`, Política de Cookies LGPD e Termos de Uso `v1.0` no `app.py`.
+- **Pendências institucionais externas (para eventual fase produtiva):**
+  - Confirmação formal pela SEFIN/PGM Palmas-TO de idade mínima legal, teto de renda oficial do IPTU Social, base CadÚnico, controlador/DPO, base legal específica e tabela de temporalidade/retenção LGPD (`PENDENTE DE CONFIRMAÇÃO INSTITUCIONAL`).
 - **Impedimentos e Riscos Monitorados:**
-  - **Prazo oficial encerrado em 25/11/2026 às 23h59:** risco de aplicação de desconto de 20% por dia útil de atraso (3 dias úteis até 30/11/2026), salvo acordo prévio com a coordenação.
-  - **Dependências de ambiente:** `shap`, `lime` e `fairlearn` não constam em `requirements.txt` (mitigado com `permutation_importance` e análise marginal nativa em `scikit-learn`, mantendo recomendação de inclusão de `shap` para produção).
+  - **Prazo oficial encerrado em 25/11/2026 às 23h59:** entrega regularizada tecnicamente em `30/11/2026` e revisada em `03/12/2026`.
+  - **Dependências de ambiente:** `shap`, `lime` e `fairlearn` não constam em `requirements.txt` (mitigado com `permutation_importance` em `scikit-learn` e decomposição aditiva exata nos caminhos das 150 árvores do Random Forest via `explicar_predicao_local_rf`, erro `0,0`).
 
 ### 2.2. Checklist de Sprint Review (Prontidão para Banca)
-- [x] **Model Card (30%):** Linguagem acessível + técnica, usos proibidos, métricas por subgrupo, sub-representações da base sintética, análise honesta de viés e canal de contestação (`docs/model_card.md`).
-- [x] **Fairness (30%):** Paridade Demográfica ($\text{DPD}$, $\text{DIR}$) e Igualdade de Oportunidade ($\text{EOD}$) por `faixa_renda` e `regiao`, mais experimento antes/depois da mitigação (`docs/relatorio_impacto_algoritmico.md`).
-- [x] **LGPD e Explicação (25%):** Base legal, minimização/anonimização (`src/coleta/coleta_api.py`), retenção e exemplo real explicado para Art. 20 (`SEFIN-PMW-100009`).
-- [x] **IPTU Social (15%):** Exclusão formal de idosos, aposentados, pensionistas e PcD de baixa renda comprovada via `python -m unittest discover -s tests -v` (41/41 aprovados).
-- [ ] **Git & PRs:** Commits individuais em `feat/sprint5-governanca-etica` e merge via PR para `main`.
+- [x] **Model Card (30%):** Linguagem acessível + técnica em 17 seções, usos proibidos, métricas por subgrupo, sub-representações da base sintética, análise honesta de viés e canal de contestação (`docs/MODEL_CARD.md`).
+- [x] **Fairness (30%):** Paridade Demográfica e Igualdade de Oportunidade por `faixa_renda`, `regiao`, `bairro_setor` e `tipo_pessoa`, com registro transparente de disparidades e plano de mitigação (`docs/RIA.md` e `docs/auditoria_fairness_resultados.json`).
+- [x] **LGPD e Explicação (25%):** Base legal/pendências institucionais mapeadas, minimização/anonimização (`src/coleta/coleta_api.py` e `src/etl/etl_sefin.py`), Política de Cookies + Termos de Uso `v1.0` no Streamlit e exemplos reais sintéticos explicados para Art. 20 (`SEFIN-PMW-100801` e `SEFIN-PMW-101456`).
+- [x] **IPTU Social (15%):** Exclusão formal de idosos, aposentados, pensionistas e PcD de baixa renda + trava *fail-closed* comprovada via `python -m unittest discover -s tests -v` (**52/52 aprovados**, sendo 10 testes dedicados em `tests/test_iptu_social.py`).
+- [x] **Git & PRs:** Pull Request #21 (`sprint-5-governanca-etica`) mesclado à `main`, complementado pelos commits de MVP (`40eba8f`, `cc7248e`), revisão final do portfólio e sincronização do repositório de entrega (`ludmyllateixeira-dot/projeto_integrador_II`).
 
 ### 2.3. Retrospectiva da Sprint 5
-- **Pontos Positivos:** A auditoria transparente revelou vieses reais (como o peso de `faixa_renda` e a brecha na ordenação padrão do MVP) e permitiu corrigir/documentar tudo com evidências verificáveis.
-- **Pontos de Melhoria:** Antecipar a integração contínua e a abertura de PRs ao longo da semana da sprint para evitar acúmulo de fechamento pós-prazo e concentração de commits em poucos dias.
+- **Pontos Positivos:** A auditoria transparente revelou vieses reais (como o peso de `faixa_renda` e uma falha silenciosa no tratamento de valores ausentes do IPTU Social) e permitiu corrigir e documentar tudo com evidências verificáveis e testes automatizados.
+- **Pontos de Melhoria:** Antecipar a integração contínua e a abertura de PRs ao longo da semana da sprint para evitar acúmulo de fechamento pós-prazo e concentração de commits na reta final.
 
 ---
 
-## 3. Roteiro de Commits e Pull Request para Rastreabilidade Individual
+## 3. Histórico de Rastreabilidade e Publicação no Git
 
-Executar na pasta raiz do repositório:
+* **Pull Request da Sprint 5:** PR #21 (`24sofiabarros/sprint-5-governanca-etica` → `main`), integrando também a entrega pendente da Sprint 4 (`feature/hyag-scoring-pipeline`).
+* **Evolução pós-merge na `main`:**
+  * `40eba8f` — Login mockado (`RF01`) e protótipos simulados `RF03`–`RF10` no Streamlit (`app.py`).
+  * `cc7248e` — Política de Cookies LGPD (`sitrib_lgpd_consent`) e Termos de Uso (`v1.0`) no Streamlit (`app.py`).
+  * Revisão final de `README.md`, documentos `/docs` e publicação do consolidado [`docs/ENTREGA_SPRINT5_GOVERNANCA_ETICA.md`](./ENTREGA_SPRINT5_GOVERNANCA_ETICA.md) (e `.pdf`) no repositório de entrega (`ludmyllateixeira-dot/projeto_integrador_II`).
 
-```bash
-# 1. Criar branch da Sprint 5 a partir da main
-git checkout -b feat/sprint5-governanca-etica
-
-# 2. Commit — Hyago Queiroz (E3: IPTU Social + Testes)
-git add src/scoring/recuperabilidade.py src/pipeline/carregamento_inferencia.py tests/test_iptu_social.py
-git commit -m "feat(sprint5): implementa exclusao formal dos 4 grupos do IPTU Social e testes automatizados"
-
-# 3. Commit — Sofia Barros (E2: Auditoria de Fairness & Explicabilidade)
-git add src/auditoria/__init__.py src/auditoria/auditoria_etica.py
-git commit -m "feat(sprint5): adiciona auditoria de fairness por subgrupo, mitigacao e explicabilidade"
-
-# 4. Commit — Maiara Xerente (E2: Relatório de Impacto Algorítmico / RIA)
-git add docs/relatorio_impacto_algoritmico.md
-git commit -m "docs(sprint5): redige Relatorio de Impacto Algoritmico (RIA) com LGPD, fairness e Art. 20"
-
-# 5. Commit — Ludmylla Teixeira (E1/E3: Model Card + Flag Social no ETL)
-git add docs/model_card.md src/etl/etl_sefin.py
-git commit -m "docs(sprint5): cria Model Card (Mitchell et al.) e corrige flag IPTU Social no ETL"
-
-# 6. Commit — Vitória Alves (E4/SM: MVP, Portfólio no README e Diário de Bordo)
-git add app.py README.md docs/diario_de_bordo_sprint5.md
-git commit -m "docs(sprint5): atualiza MVP, consolida portfolio no README e registra diario de bordo"
-
-# 7. Enviar branch e abrir Pull Request no GitHub
-git push -u origin feat/sprint5-governanca-etica
+```powershell
+# Comandos de verificação utilizados no fechamento
+python -m unittest discover -s tests -v
+python -m src.auditoria.fairness_explicabilidade
+streamlit run app.py
 ```

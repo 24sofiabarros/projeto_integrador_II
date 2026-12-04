@@ -46,7 +46,7 @@ A avaliação completa foi extraída sobre o conjunto de teste temporal, contemp
 | **Regressão Logística (Baseline)** | 93,87% | 95,10% | 98,51% | 96,77% | 0,9077 |
 | **Árvore de Decisão (Baseline)** | 81,06% | 99,63% | 80,00% | 88,74% | 0,8894 |
 | **Random Forest (Campeão)** | 85,52% | 98,96% | 85,37% | 91,67% | 0,9154 |
-| **XGBoost (Comitê de Gradiente)** | 84,96% | 98,62% | 85,07% | 91,35% | 0,9120 |
+| **XGBoost (Comitê de Gradiente)** | 89,42% | 97,14% | 91,34% | 94,15% | 0,8948 |
 
 Paralelamente, foi implementado o modelo complementar de **scoring de recuperabilidade**, que converte as probabilidades estimadas e o perfil material do débito em três faixas operacionais de priorização:
 1. **Alta Recuperabilidade ($Score \ge 68.0$):** Notificação digital amigável (WhatsApp, Pix, DDA bancário).
