@@ -20,8 +20,9 @@
 | **Módulo âncora** | Módulo 7 — Ética em Dados, Impactos Sociais e LGPD |
 | **Modalidade** | Em equipe — 5 integrantes (BIINAR / UFT) |
 | **Equipe Executora** | **Hyago Queiroz** (`2026111524`, Product Owner), **Vitória Alves** (`2026110968`, Scrum Master), **Sofia Barros** (`2026111954`), **Ludmylla Teixeira** (`2026111870`), **Maiara Ktidi Xerente** (`2026111868`) |
+| **Aplicação Online (Portfólio / MVP)** | `https://projetointegradorii-gbrff6kiby6jr9htctzez4.streamlit.app/` *(Streamlit Cloud)* |
 | **Repositórios Git Sincronizados** | • **Repositório da entrega (Ludmylla):** `https://github.com/ludmyllateixeira-dot/projeto_integrador_II`<br>• **Repositório principal da equipe (Sofia):** `https://github.com/24sofiabarros/projeto_integrador_II` |
-| **Documentação em `/docs`** | • [`docs/MODEL_CARD.md`](./MODEL_CARD.md) (E1)<br>• [`docs/RIA.md`](./RIA.md) (E2)<br>• [`docs/auditoria_fairness_resultados.json`](./auditoria_fairness_resultados.json) (Evidência numérica E2)<br>• [`docs/BACKLOG_PO_SPRINT5.md`](./BACKLOG_PO_SPRINT5.md) (Auditoria PO e rastreabilidade)<br>• [`docs/RELATORIO_EXECUCAO_SPRINT5.md`](./RELATORIO_EXECUCAO_SPRINT5.md) (Relatório técnico de execução)<br>• [`docs/diario_de_bordo_sprint5.md`](./diario_de_bordo_sprint5.md) (Cerimônias e rastreabilidade ágil)<br>• [`docs/ENTREGA_SPRINT5_GOVERNANCA_ETICA.md`](./ENTREGA_SPRINT5_GOVERNANCA_ETICA.md) (Este documento consolidado) |
+| **Documentação em `/docs`** | • [`docs/DOCUMENTACAO_FINAL_PORTFOLIO_SITRIB.md`](./DOCUMENTACAO_FINAL_PORTFOLIO_SITRIB.md) (Documentação Final & Portfólio Sprints 1–5)<br>• [`docs/MODEL_CARD.md`](./MODEL_CARD.md) (E1)<br>• [`docs/RIA.md`](./RIA.md) (E2)<br>• [`docs/auditoria_fairness_resultados.json`](./auditoria_fairness_resultados.json) (Evidência numérica E2)<br>• [`docs/BACKLOG_PO_SPRINT5.md`](./BACKLOG_PO_SPRINT5.md) (Auditoria PO e rastreabilidade)<br>• [`docs/RELATORIO_EXECUCAO_SPRINT5.md`](./RELATORIO_EXECUCAO_SPRINT5.md) (Relatório técnico de execução)<br>• [`docs/diario_de_bordo_sprint5.md`](./diario_de_bordo_sprint5.md) (Cerimônias e rastreabilidade ágil)<br>• [`docs/ENTREGA_SPRINT5_GOVERNANCA_ETICA.md`](./ENTREGA_SPRINT5_GOVERNANCA_ETICA.md) (Este documento consolidado) |
 | **Peso** | O Projeto Integrador corresponde a 30% da nota final do Eixo II |
 
 ---
@@ -105,6 +106,7 @@ Consolidado nas **4 seções obrigatórias**, apoiado pelo módulo reprodutível
 ---
 
 ### E4 — Portfólio Revisado (`README.md`, `app.py`, `/docs`, `/models`, `/notebooks`, `/tests`)
+* **Site / Portfólio Interativo Online (MVP Streamlit Cloud):** [`https://projetointegradorii-gbrff6kiby6jr9htctzez4.streamlit.app/`](https://projetointegradorii-gbrff6kiby6jr9htctzez4.streamlit.app/) (detalhamento completo em [`docs/DOCUMENTACAO_FINAL_PORTFOLIO_SITRIB.md`](./DOCUMENTACAO_FINAL_PORTFOLIO_SITRIB.md) e [`.pdf`](./DOCUMENTACAO_FINAL_PORTFOLIO_SITRIB.pdf)).
 * **Painel MVP Streamlit (`app.py`, 2.087 linhas):** Gate de login simulado `RF01` (RBAC + MFA + bloqueio após 3 falhas), Política de Cookies LGPD (`sitrib_lgpd_consent`) + Termos de Uso `v1.0` e **5 abas integradas**:
   1. `Módulo 1: Ranking de Devedores` (Heap Máximo $O(\log n)$, trava IPTU Social, exportação segura CSV, Raio-X + Art. 20 LGPD e Simulador Individual);
   2. `Módulo 2: Mapa de Calor de Inadimplência` (PyDeck + Plotly);
@@ -120,7 +122,7 @@ Consolidado nas **4 seções obrigatórias**, apoiado pelo módulo reprodutível
 | Semana / Data | Marco Planejado | Execução Realizada e Evidência |
 |---|---|---|
 | **16/11 a 20/11/2026** | Análise de fairness concluída + grupos do IPTU Social formalmente excluídos | Implementados `src/scoring/protecao_social.py`, `src/auditoria/fairness_explicabilidade.py`, auditoria numérica (`docs/auditoria_fairness_resultados.json`) e suítes `tests/test_iptu_social.py` e `tests/test_fairness_explicabilidade.py` (regularização final em `30/11/2026`). |
-| **23/11 a 25/11/2026** *(regularização 30/11 e revisão 03/12)* | ENTREGA Sprint 5: Model Card + RIA com as quatro seções revisadas e Portfólio pronto para a banca | Publicados `docs/MODEL_CARD.md`, `docs/RIA.md`, `docs/BACKLOG_PO_SPRINT5.md`, `docs/RELATORIO_EXECUCAO_SPRINT5.md`, `docs/diario_de_bordo_sprint5.md`, atualização de `app.py` (aba Sprint 5, login simulado `RF01`, `RF03–RF10`, Cookies LGPD e Termos de Uso `v1.0`), revisão do `README.md` e sincronização entre os repositórios da equipe e da Ludmylla. |
+| **23/11 a 25/11/2026** *(regularização 30/11 e revisão 03/12)* | ENTREGA Sprint 5: Model Card + RIA com as quatro seções revisadas e Portfólio pronto para a banca | Publicados `docs/MODEL_CARD.md`, `docs/RIA.md`, `docs/BACKLOG_PO_SPRINT5.md`, `docs/RELATORIO_EXECUCAO_SPRINT5.md`, `docs/diario_de_bordo_sprint5.md`, `docs/DOCUMENTACAO_FINAL_PORTFOLIO_SITRIB.md`/`.pdf`, atualização de `app.py` (aba Sprint 5, login simulado `RF01`, `RF03–RF10`, Cookies LGPD e Termos de Uso `v1.0`), publicação online no Streamlit Cloud, revisão do `README.md` e sincronização entre os repositórios da equipe e da Ludmylla. |
 
 ---
 

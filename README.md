@@ -2,6 +2,10 @@
 
 Repositório oficial de desenvolvimento do **SITRIB (Sistema de Inteligência Tributária da Secretaria Municipal de Finanças de Palmas-TO)**, desenvolvido pela equipe acadêmica no âmbito do Projeto Integrador II — Bacharelado Interdisciplinar em Inteligência Artificial (UFT / BIINAR).
 
+> **🌐 Portfólio & Demonstração Online (MVP Streamlit Cloud):** https://projetointegradorii-gbrff6kiby6jr9htctzez4.streamlit.app/  
+> **💻 Repositório do Portfólio (Ludmylla Teixeira):** https://github.com/ludmyllateixeira-dot/projeto_integrador_II *(sincronizado com https://github.com/24sofiabarros/projeto_integrador_II)*  
+> **📘 Documentação Final Consolidada (Sprints 1–5):** [`docs/DOCUMENTACAO_FINAL_PORTFOLIO_SITRIB.md`](./docs/DOCUMENTACAO_FINAL_PORTFOLIO_SITRIB.md) | [`docs/DOCUMENTACAO_FINAL_PORTFOLIO_SITRIB.pdf`](./docs/DOCUMENTACAO_FINAL_PORTFOLIO_SITRIB.pdf)
+>
 > **Status do Projeto (Fechamento Sprint 5 — Governança e Ética):** Portfólio revisado, Model Card ([`docs/MODEL_CARD.md`](./docs/MODEL_CARD.md)), Relatório de Impacto Algorítmico ([`docs/RIA.md`](./docs/RIA.md)), documento consolidado da Sprint 5 ([`docs/ENTREGA_SPRINT5_GOVERNANCA_ETICA.md`](./docs/ENTREGA_SPRINT5_GOVERNANCA_ETICA.md) / [PDF](./docs/ENTREGA_SPRINT5_GOVERNANCA_ETICA.pdf)), proteção formal do IPTU Social, auditoria de fairness e interface Streamlit com Política de Cookies LGPD e Termos de Uso (`v1.0`) implementados sobre dados sintéticos calibrados (**52/52 testes automatizados aprovados**). **Não validado em produção real.**
 
 ---
@@ -40,6 +44,8 @@ projeto_integrador_II/
 │   ├── limpo/base_limpa.csv                    # Saída intermediária higienizada e mascarada (58.557 registros)
 │   └── pronto/base_pronta.csv                  # Saída final enriquecida e mascarada (58.557 registros)
 ├── docs/
+│   ├── DOCUMENTACAO_FINAL_PORTFOLIO_SITRIB.md  # Documentação Final & Portfólio Consolidado (Sprints 1–5)
+│   ├── DOCUMENTACAO_FINAL_PORTFOLIO_SITRIB.pdf # Versão PDF institucional do Portfólio Final
 │   ├── MODEL_CARD.md                           # Model Card completo (Sprint 5 - E1)
 │   ├── RIA.md                                  # Relatório de Impacto Algorítmico (Sprint 5 - E2)
 │   ├── ENTREGA_SPRINT5_GOVERNANCA_ETICA.md     # Documento consolidado de entrega da Sprint 5 (Markdown)
@@ -74,8 +80,10 @@ projeto_integrador_II/
     └── test_fairness_explicabilidade.py        # 5 testes (DP, TPR, grupos sem positivos, árvore exata)
 ```
 
-### 1.5. Instalação, Configuração e Execução
+### 1.5. Acesso Online, Instalação, Configuração e Execução
 
+0. **Acesso direto ao Portfólio Online (Streamlit Cloud):**
+   * Abra **https://projetointegradorii-gbrff6kiby6jr9htctzez4.streamlit.app/** e utilize os botões rápidos de perfil (*Gestor Fazendário*, *Auditor Fiscal* ou *Cidadão*) ou as credenciais demo exibidas na própria tela de login (`RF01`).
 1. **Instalação do ambiente:**
    ```powershell
    python -m venv .venv
@@ -101,7 +109,9 @@ projeto_integrador_II/
    python -m unittest discover -s tests -v
    ```
 
-### 1.6. Documentação de Governança (Sprint 5)
+### 1.6. Documentação Final, Portfólio e Governança (Sprint 5)
+* **Documentação Final e Portfólio Consolidado (Sprints 1–5):** [`docs/DOCUMENTACAO_FINAL_PORTFOLIO_SITRIB.md`](./docs/DOCUMENTACAO_FINAL_PORTFOLIO_SITRIB.md) | [`docs/DOCUMENTACAO_FINAL_PORTFOLIO_SITRIB.pdf`](./docs/DOCUMENTACAO_FINAL_PORTFOLIO_SITRIB.pdf)
+* **Site / Portfólio Interativo Online (MVP):** https://projetointegradorii-gbrff6kiby6jr9htctzez4.streamlit.app/
 * **Documento Consolidado de Entrega (Markdown e PDF):** [`docs/ENTREGA_SPRINT5_GOVERNANCA_ETICA.md`](./docs/ENTREGA_SPRINT5_GOVERNANCA_ETICA.md) | [`docs/ENTREGA_SPRINT5_GOVERNANCA_ETICA.pdf`](./docs/ENTREGA_SPRINT5_GOVERNANCA_ETICA.pdf)
 * **Model Card (E1):** [`docs/MODEL_CARD.md`](./docs/MODEL_CARD.md)
 * **Relatório de Impacto Algorítmico — RIA (E2):** [`docs/RIA.md`](./docs/RIA.md)
@@ -132,7 +142,8 @@ Esta seção contém a documentação integral referente à entrega da Sprint 1,
 | Ludmylla Teixeira | 2026111870 | ludmylla.teixeira@mail.uft.edu.br | Desenvolvedor / Equipe Técnica |
 | Maiara Ktidi Xerente | 2026111868 | maiara.xerente@mail.uft.edu.br | Desenvolvedor / Equipe Técnica |
 
-**Links dos Repositórios GitHub (sincronizados):**
+**Links Oficiais do Portfólio e Repositórios GitHub (sincronizados):**
+* **Site / Portfólio Interativo Online (Streamlit Cloud):** https://projetointegradorii-gbrff6kiby6jr9htctzez4.streamlit.app/
 * **Repositório da entrega (Ludmylla):** https://github.com/ludmyllateixeira-dot/projeto_integrador_II
 * **Repositório principal da equipe (Sofia):** https://github.com/24sofiabarros/projeto_integrador_II
 
